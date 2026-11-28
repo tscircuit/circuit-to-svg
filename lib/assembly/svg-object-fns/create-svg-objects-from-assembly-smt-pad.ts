@@ -1,6 +1,6 @@
 import type { PcbSmtPad } from "circuit-json"
-import { applyToPoint } from "transformation-matrix"
 import type { SvgObject } from "lib/svg-object"
+import { applyToPoint } from "transformation-matrix"
 import type { AssemblySvgContext } from "../convert-circuit-json-to-assembly-svg"
 
 const PAD_COLOR = "rgb(210, 210, 210)" // Lighter gray for pads
@@ -15,8 +15,13 @@ export function createSvgObjectsFromAssemblySmtPad(
     const width = pad.width * Math.abs(transform.a)
     const height = pad.height * Math.abs(transform.d)
     const [x, y] = applyToPoint(transform, [pad.x, pad.y])
-    const scaledBorderRadius =
-      ((pad as any).rect_border_radius ?? 0) * Math.abs(transform.a)
+    const padCornerRadius =
+      (pad as { corner_radius?: number; rect_border_radius?: number })
+        .corner_radius ??
+      (pad as { corner_radius?: number; rect_border_radius?: number })
+        .rect_border_radius ??
+      0
+    const scaledBorderRadius = padCornerRadius * Math.abs(transform.a)
 
     if (pad.shape === "rotated_rect" && pad.ccw_rotation) {
       return [
@@ -70,11 +75,34 @@ export function createSvgObjectsFromAssemblySmtPad(
     ]
   }
 
-  if (pad.shape === "pill") {
+  if (pad.shape === "pill" || pad.shape === "rotated_pill") {
     const width = pad.width * Math.abs(transform.a)
     const height = pad.height * Math.abs(transform.d)
     const radius = pad.radius * Math.abs(transform.a)
     const [x, y] = applyToPoint(transform, [pad.x, pad.y])
+
+    if (pad.shape === "rotated_pill" && pad.ccw_rotation) {
+      return [
+        {
+          name: "rect",
+          type: "element",
+          attributes: {
+            class: "assembly-pad",
+            fill: PAD_COLOR,
+            x: (-width / 2).toString(),
+            y: (-height / 2).toString(),
+            width: width.toString(),
+            height: height.toString(),
+            rx: radius.toString(),
+            ry: radius.toString(),
+            transform: `translate(${x} ${y}) rotate(${-pad.ccw_rotation})`,
+            "data-layer": pad.layer,
+          },
+          value: "",
+          children: [],
+        },
+      ]
+    }
 
     return [
       {
