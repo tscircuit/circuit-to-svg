@@ -1,12 +1,13 @@
 import type { SchematicNetLabel } from "circuit-json"
 import { getUnitVectorFromOutsideToEdge } from "lib/utils/get-unit-vector-from-outside-to-edge"
+import { getSchMmFontSize } from "lib/utils/get-sch-font-size"
 import { type Matrix } from "transformation-matrix"
 import { type TextPrimitive } from "schematic-symbols"
 
 export const ARROW_POINT_WIDTH_FSR = 0.3
 export const END_PADDING_FSR = 0.3
 export const END_PADDING_EXTRA_PER_CHARACTER_FSR = 0.06
-export const NET_LABEL_HEIGHT_MM = 0.2
+export const NET_LABEL_HEIGHT_FSR = 0.2 / getSchMmFontSize("net_label")
 
 // Metadata attributes tagged onto every visible element of a net label so
 // consumers can find/classify them by id without a wrapping group.

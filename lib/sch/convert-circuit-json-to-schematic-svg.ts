@@ -219,6 +219,16 @@ export function convertCircuitJsonToSchematicSvg(
       ? colorMap.palette
       : []
   let schematicVoltageProbeIndex = 0
+  const unplacedSources = new Set<string>()
+  for (const element of circuitJson) {
+    if (
+      element.type === "pcb_component" &&
+      element.do_not_place &&
+      element.source_component_id
+    ) {
+      unplacedSources.add(element.source_component_id)
+    }
+  }
   for (const elm of sheetCircuitJson) {
     if (elm.type === "schematic_sheet") {
       schSheetSvgs.push(
@@ -258,6 +268,10 @@ export function convertCircuitJsonToSchematicSvg(
       schComponentSvgs.push(
         ...createSvgObjectsFromSchematicComponent({
           component: elm,
+          doNotPlace:
+            elm.do_not_place ??
+            (elm.source_component_id !== undefined &&
+              unplacedSources.has(elm.source_component_id)),
           transform,
           circuitJson: sheetCircuitJson,
           colorMap,

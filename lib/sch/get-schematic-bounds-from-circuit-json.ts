@@ -10,7 +10,7 @@ import {
   ARROW_POINT_WIDTH_FSR,
   END_PADDING_EXTRA_PER_CHARACTER_FSR,
   END_PADDING_FSR,
-  NET_LABEL_HEIGHT_MM,
+  NET_LABEL_HEIGHT_FSR,
   calculateAnchorPosition,
   getPathRotation,
 } from "lib/utils/net-label-utils"
@@ -87,7 +87,7 @@ export function getSchematicBoundsFromCircuitJson(
         updateBounds(item.end, { width: 0.1, height: 0.1 }, 0)
       }
     } else if (item.type === "schematic_net_label") {
-      const fontSizeMm = getSchMmFontSize("net_label")
+      const fontSizeMm = getSchMmFontSize("net_label", item.font_size)
       const textWidth = getNetLabelTextWidth(item)
       const fullWidthFsr =
         textWidth +
@@ -95,7 +95,7 @@ export function getSchematicBoundsFromCircuitJson(
         END_PADDING_EXTRA_PER_CHARACTER_FSR * (item.text?.length || 0) +
         END_PADDING_FSR
       const width = fullWidthFsr * fontSizeMm
-      const height = NET_LABEL_HEIGHT_MM
+      const height = NET_LABEL_HEIGHT_FSR * fontSizeMm
       const rotation = (getPathRotation(item.anchor_side) / 180) * Math.PI
 
       const anchorPosition = calculateAnchorPosition(
