@@ -37,6 +37,7 @@ import { createSvgObjectsFromPcbNoteRect } from "./svg-object-fns/create-svg-obj
 import { createSvgObjectsFromPcbNotePath } from "./svg-object-fns/create-svg-objects-from-pcb-note-path"
 import { createSvgObjectsFromPcbNoteLine } from "./svg-object-fns/create-svg-objects-from-pcb-note-line"
 import { createSvgObjectsFromPcbBend } from "./svg-object-fns/create-svg-objects-from-pcb-bend"
+import { createSvgObjectsFromPcbStiffener } from "./svg-object-fns/create-svg-objects-from-pcb-stiffener"
 import { createSvgObjectsFromPcbPlatedHole } from "./svg-object-fns/create-svg-objects-from-pcb-plated-hole"
 import { createSvgObjectsFromPcbSilkscreenPath } from "./svg-object-fns/create-svg-objects-from-pcb-silkscreen-path"
 import { createSvgObjectsFromPcbSilkscreenGraphic } from "./svg-object-fns/create-svg-objects-from-pcb-silkscreen-graphic"
@@ -138,6 +139,8 @@ export interface PcbSvgOptions {
   showPcbNotes?: boolean
   /** Draw finite pcb_bend centerlines as dashed overlays. Defaults to false. */
   showBendLines?: boolean
+  /** Draw pcb_stiffener overlays. Defaults to false. */
+  showStiffeners?: boolean
   /** Render fabrication notes and include them in bounds. Defaults to true. */
   showFabricationNotes?: boolean
   /** Draw pcb_debug_object overlays. Defaults to false. */
@@ -171,6 +174,7 @@ export interface PcbContext {
   showSolderPaste?: boolean
   showPcbNotes?: boolean
   showBendLines?: boolean
+  showStiffeners?: boolean
   showDebugObjects?: boolean
   debugObjectStyle?: {
     fontSize: number
@@ -387,6 +391,7 @@ export function convertCircuitJsonToPcbSvg(
     showSolderPaste: options?.showSolderPaste,
     showPcbNotes: options?.showPcbNotes ?? true,
     showBendLines: options?.showBendLines,
+    showStiffeners: options?.showStiffeners,
     showDebugObjects: options?.showDebugObjects,
     debugObjectStyle: {
       fontSize: debugFontSize,
@@ -747,6 +752,9 @@ function createSvgObjects({
     case "pcb_bend":
       if (!ctx.showBendLines) return []
       return createSvgObjectsFromPcbBend(elm, ctx)
+    case "pcb_stiffener":
+      if (!ctx.showStiffeners) return []
+      return createSvgObjectsFromPcbStiffener(elm, ctx)
     case "pcb_silkscreen_path":
       return createSvgObjectsFromPcbSilkscreenPath(elm, ctx)
     case "pcb_silkscreen_graphic":
