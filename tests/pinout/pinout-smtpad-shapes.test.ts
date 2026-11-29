@@ -82,4 +82,3 @@ test("renders rotated_pill and rounded rect SMT pads in pinout SVG", () => {
     5,
   )
 })
-
