@@ -2,12 +2,14 @@ import type { AnyCircuitElement, SchematicComponent } from "circuit-json"
 import type { SvgObject } from "lib/svg-object"
 import type { ColorMap } from "lib/utils/colors"
 import type { Matrix } from "transformation-matrix"
+import { createSvgObjectForSchDoNotPlace } from "./create-svg-object-for-sch-do-not-place"
 import { createSvgObjectsFromSchematicComponentWithBox } from "./create-svg-objects-from-sch-component-with-box"
 import { createSvgObjectsFromSchematicComponentWithPrimitives } from "./create-svg-objects-from-sch-component-with-primitives"
 import { createSvgObjectsFromSchematicComponentWithSymbol } from "./create-svg-objects-from-sch-component-with-symbol"
 
 export function createSvgObjectsFromSchematicComponent(params: {
   component: SchematicComponent
+  doNotPlace: boolean
   transform: Matrix
   circuitJson: AnyCircuitElement[]
   colorMap: ColorMap
@@ -43,7 +45,18 @@ export function createSvgObjectsFromSchematicComponent(params: {
           ? { "data-schematic-sheet-id": component.schematic_sheet_id }
           : {}),
       },
-      children: innerElements,
+      children: params.doNotPlace
+        ? [
+            {
+              type: "element",
+              name: "g",
+              value: "",
+              attributes: { opacity: "0.45" },
+              children: innerElements,
+            },
+            createSvgObjectForSchDoNotPlace(params),
+          ]
+        : innerElements,
       value: "",
     },
   ]

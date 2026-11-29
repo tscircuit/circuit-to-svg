@@ -24,7 +24,7 @@ import {
   ARROW_POINT_WIDTH_FSR,
   END_PADDING_FSR,
   END_PADDING_EXTRA_PER_CHARACTER_FSR,
-  NET_LABEL_HEIGHT_MM,
+  NET_LABEL_HEIGHT_FSR,
   getNetLabelDataAttributes,
 } from "../../utils/net-label-utils"
 
@@ -53,9 +53,13 @@ export const createSvgObjectsForSchNetLabel = ({
   const netLabelDataAttributes = getNetLabelDataAttributes(schNetLabel)
   const svgObjects: SvgObject[] = []
 
-  const fontSizePx = getSchScreenFontSize(realToScreenTransform, "net_label")
-  const fontSizeMm = getSchMmFontSize("net_label")
-  const halfHeightFsr = NET_LABEL_HEIGHT_MM / fontSizeMm / 2
+  const fontSizeMm = getSchMmFontSize("net_label", schNetLabel.font_size)
+  const fontSizePx = getSchScreenFontSize(
+    realToScreenTransform,
+    "net_label",
+    fontSizeMm,
+  )
+  const halfHeightFsr = NET_LABEL_HEIGHT_FSR / 2
   const textWidthFSR = getNetLabelTextWidth({ ...schNetLabel, text: labelText })
 
   // Transform the center position to screen coordinates
@@ -167,7 +171,7 @@ export const createSvgObjectsForSchNetLabel = ({
       d: pathD,
       fill: colorMap.schematic.label_background,
       stroke: colorMap.schematic.label_global,
-      "stroke-width": `${getSchStrokeSize(realToScreenTransform)}px`,
+      "stroke-width": `${getSchStrokeSize(realToScreenTransform) * (fontSizeMm / getSchMmFontSize("net_label"))}px`,
     },
     value: "",
     children: [],

@@ -215,6 +215,7 @@ export const colorMap = {
     component_body: "rgb(255, 255, 194)",
     component_outline: "rgb(132, 0, 0)",
     cursor: "rgb(15, 15, 15)",
+    dnp_marker: "rgb(220, 9, 13)",
     erc_error: "rgba(230, 9, 13, 0.800)",
     erc_warning: "rgba(209, 146, 0, 0.800)",
     fields: "rgb(132, 0, 132)",

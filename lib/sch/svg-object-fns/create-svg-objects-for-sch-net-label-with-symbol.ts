@@ -75,7 +75,12 @@ export const createSvgObjectsForSchNetLabelWithSymbol = ({
   }
 
   // Use the same positioning logic as the net label text
-  const fontSizeMm = getSchMmFontSize("net_label")
+  const fontSizeMm = getSchMmFontSize("net_label", schNetLabel.font_size)
+  const fontSizePx = getSchScreenFontSize(
+    realToScreenTransform,
+    "reference_designator",
+    schNetLabel.font_size,
+  )
   const textWidthFSR = getNetLabelTextWidth({ ...schNetLabel, text: labelText })
 
   const fullWidthFsr =
@@ -251,7 +256,7 @@ export const createSvgObjectsForSchNetLabelWithSymbol = ({
         "font-family": "sans-serif",
         "text-anchor": ninePointAnchorToTextAnchor[text.anchor],
         "dominant-baseline": ninePointAnchorToDominantBaseline[text.anchor],
-        "font-size": `${getSchScreenFontSize(realToScreenTransform, "reference_designator")}px`,
+        "font-size": `${fontSizePx}px`,
         ...(isNegated && textValue === labelText
           ? { style: "text-decoration: overline;" }
           : {}),
@@ -259,7 +264,7 @@ export const createSvgObjectsForSchNetLabelWithSymbol = ({
       children: createNetLabelTextChildren(
         textValue,
         text.text === "{REF}" ? schNetLabel.display_superscript : undefined,
-        getSchScreenFontSize(realToScreenTransform, "reference_designator"),
+        fontSizePx,
         ninePointAnchorToDominantBaseline[text.anchor],
       ),
       value: "",
