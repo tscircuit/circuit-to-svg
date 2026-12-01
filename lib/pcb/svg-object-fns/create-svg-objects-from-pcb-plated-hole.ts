@@ -214,7 +214,7 @@ export function createSvgObjectsFromPcbPlatedHole(
       ? `translate(${x} ${y}) rotate(${-rotation})`
       : `translate(${x} ${y})`
 
-    const children: SvgObject[] = [
+    let children: SvgObject[] = [
       // Outer oval shape
       {
         name: "ellipse",
@@ -252,6 +252,38 @@ export function createSvgObjectsFromPcbPlatedHole(
         children: [],
       },
     ]
+
+    if (shouldShowSolderMask) {
+      const maskRx = Math.max(0, scaledOuterWidth / 2 + soldermaskMargin)
+      const maskRy = Math.max(0, scaledOuterHeight / 2 + soldermaskMargin)
+
+      children = applySoldermaskMarginToPlatedHole({
+        children,
+        soldermaskMargin,
+        solderMaskColor,
+        copperColor: colorMap.copper.top,
+        substrateColor: colorMap.substrate,
+        layer,
+        maskLayer,
+        createMaskElement: (maskAttrs) => ({
+          name: "ellipse",
+          type: "element",
+          attributes: {
+            class: maskAttrs.class,
+            fill: maskAttrs.fill,
+            cx: "0",
+            cy: "0",
+            rx: maskRx.toString(),
+            ry: maskRy.toString(),
+            transform: transformStr,
+            "data-type": maskAttrs["data-type"],
+            "data-pcb-layer": maskAttrs["data-pcb-layer"],
+          },
+          value: "",
+          children: [],
+        }),
+      })
+    }
 
     return [
       {
@@ -785,6 +817,8 @@ export function createSvgObjectsFromPcbPlatedHole(
     ])
 
     const holeRadius = Math.min(scaledHoleHeight, scaledHoleWidth) / 2
+    const rectCcwRotation = rotatedHole.rect_ccw_rotation ?? 0
+    const holeCcwRotation = rotatedHole.hole_ccw_rotation ?? 0
 
     let children: SvgObject[] = [
       {
@@ -797,7 +831,7 @@ export function createSvgObjectsFromPcbPlatedHole(
           y: (-scaledRectPadHeight / 2).toString(),
           width: scaledRectPadWidth.toString(),
           height: scaledRectPadHeight.toString(),
-          transform: `translate(${x} ${y}) rotate(${-rotatedHole.rect_ccw_rotation})`,
+          transform: `translate(${x} ${y}) rotate(${-rectCcwRotation})`,
           ...(scaledRectBorderRadius
             ? {
                 rx: scaledRectBorderRadius.toString(),
@@ -822,7 +856,7 @@ export function createSvgObjectsFromPcbPlatedHole(
           height: scaledHoleHeight.toString(),
           rx: holeRadius.toString(),
           ry: holeRadius.toString(),
-          transform: `translate(${holeCenterX} ${holeCenterY}) rotate(${-rotatedHole.hole_ccw_rotation})`,
+          transform: `translate(${holeCenterX} ${holeCenterY}) rotate(${-holeCcwRotation})`,
           "data-type": "pcb_plated_hole_drill",
           "data-pcb-layer": "drill",
         },
@@ -833,90 +867,45 @@ export function createSvgObjectsFromPcbPlatedHole(
 
     // Add soldermask if needed
     if (shouldShowSolderMask) {
-      const maskWidth = scaledRectPadWidth + 2 * soldermaskMargin
-      const maskHeight = scaledRectPadHeight + 2 * soldermaskMargin
-      const maskBorderRadius = scaledRectBorderRadius + soldermaskMargin
+      const maskWidth = Math.max(0, scaledRectPadWidth + 2 * soldermaskMargin)
+      const maskHeight = Math.max(0, scaledRectPadHeight + 2 * soldermaskMargin)
+      const maskBorderRadius = Math.max(
+        0,
+        scaledRectBorderRadius + soldermaskMargin,
+      )
 
-      // For negative margins, create a ring effect
-      if (soldermaskMargin < 0) {
-        // Replace children array to show soldermask ring
-        children = [
-          // 1. Draw the outer pad in soldermask color (covered)
-          {
-            name: "rect",
-            type: "element",
-            attributes: {
-              class: "pcb-hole-outer-covered",
-              fill: solderMaskColor,
-              x: (-scaledRectPadWidth / 2).toString(),
-              y: (-scaledRectPadHeight / 2).toString(),
-              width: scaledRectPadWidth.toString(),
-              height: scaledRectPadHeight.toString(),
-              transform: `translate(${x} ${y}) rotate(${-rotatedHole.rect_ccw_rotation})`,
-              ...(scaledRectBorderRadius
-                ? {
-                    rx: scaledRectBorderRadius.toString(),
-                    ry: scaledRectBorderRadius.toString(),
-                  }
-                : {}),
-              "data-type": "pcb_plated_hole",
-              "data-pcb-layer": layer,
-            },
-            value: "",
-            children: [],
-          },
-          // 2. Draw the exposed opening in copper color
-          {
-            name: "rect",
-            type: "element",
-            attributes: {
-              class: "pcb-hole-outer-exposed",
-              fill: colorMap.copper.top,
-              x: (-maskWidth / 2).toString(),
-              y: (-maskHeight / 2).toString(),
-              width: maskWidth.toString(),
-              height: maskHeight.toString(),
-              transform: `translate(${x} ${y}) rotate(${-rotatedHole.rect_ccw_rotation})`,
-              ...(maskBorderRadius > 0
-                ? {
-                    rx: maskBorderRadius.toString(),
-                    ry: maskBorderRadius.toString(),
-                  }
-                : {}),
-              "data-type": "pcb_soldermask",
-              "data-pcb-layer": maskLayer,
-            },
-            value: "",
-            children: [],
-          },
-          // 3. Draw the drill hole on top
-          children[1] as SvgObject, // Original hole
-        ]
-      } else {
-        children.push({
+      children = applySoldermaskMarginToPlatedHole({
+        children,
+        soldermaskMargin,
+        solderMaskColor,
+        copperColor: colorMap.copper.top,
+        substrateColor: colorMap.substrate,
+        layer,
+        maskLayer,
+        createMaskElement: (maskAttrs) => ({
           name: "rect",
           type: "element",
           attributes: {
-            class: "pcb-solder-mask",
-            fill: solderMaskColor,
+            class: maskAttrs.class,
+            fill: maskAttrs.fill,
             x: (-maskWidth / 2).toString(),
             y: (-maskHeight / 2).toString(),
             width: maskWidth.toString(),
             height: maskHeight.toString(),
-            transform: `translate(${x} ${y}) rotate(${-rotatedHole.rect_ccw_rotation})`,
-            ...(scaledRectBorderRadius
+            transform: `translate(${x} ${y}) rotate(${-rectCcwRotation})`,
+            ...(scaledRectBorderRadius > 0 && maskBorderRadius > 0
               ? {
                   rx: maskBorderRadius.toString(),
                   ry: maskBorderRadius.toString(),
                 }
               : {}),
-            "data-type": "pcb_soldermask",
-            "data-pcb-layer": maskLayer,
+            "data-type": maskAttrs["data-type"],
+            "data-pcb-layer": maskAttrs["data-pcb-layer"],
           },
           value: "",
           children: [],
-        })
-      }
+        }),
+      })
     }
 
     return [
@@ -1093,4 +1082,64 @@ export function createSvgObjectsFromPcbPlatedHole(
   }
 
   return []
+}
+
+function applySoldermaskMarginToPlatedHole({
+  children,
+  soldermaskMargin,
+  solderMaskColor,
+  copperColor,
+  substrateColor,
+  layer,
+  maskLayer,
+  createMaskElement,
+}: {
+  children: SvgObject[]
+  soldermaskMargin: number
+  solderMaskColor: string
+  copperColor: string
+  substrateColor: string
+  layer: string
+  maskLayer: string
+  createMaskElement: (attributes: {
+    class: string
+    fill: string
+    "data-type": string
+    "data-pcb-layer": string
+  }) => SvgObject
+}): SvgObject[] {
+  const [outerPad, drillHole] = children
+  if (!outerPad || !drillHole) return children
+
+  if (soldermaskMargin < 0) {
+    return [
+      {
+        ...outerPad,
+        attributes: {
+          ...outerPad.attributes,
+          class: "pcb-hole-outer-covered",
+          fill: solderMaskColor,
+          "data-type": "pcb_plated_hole",
+          "data-pcb-layer": layer,
+        },
+      },
+      createMaskElement({
+        class: "pcb-hole-outer-exposed",
+        fill: copperColor,
+        "data-type": "pcb_soldermask",
+        "data-pcb-layer": maskLayer,
+      }),
+      drillHole,
+    ]
+  }
+
+  return [
+    createMaskElement({
+      class: "pcb-soldermask-cutout",
+      fill: substrateColor,
+      "data-type": "pcb_soldermask_opening",
+      "data-pcb-layer": maskLayer,
+    }),
+    ...children,
+  ]
 }
