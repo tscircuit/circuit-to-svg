@@ -1,10 +1,40 @@
 import type {
   AnyCircuitElement,
+  Point,
   SchematicTable,
   SchematicTableCell,
 } from "circuit-json"
 import { getSchMmFontSize } from "lib/utils/get-sch-font-size"
 import { estimateTextWidth } from "./estimate-text-width"
+
+export const getTableTopLeft = ({
+  anchorPosition,
+  anchor = "center",
+  totalWidth,
+  totalHeight,
+}: {
+  anchorPosition: Point
+  anchor?: SchematicTable["anchor"]
+  totalWidth: number
+  totalHeight: number
+}): { topLeftX: number; topLeftY: number } => {
+  let topLeftX = anchorPosition.x
+  let topLeftY = anchorPosition.y
+
+  if (anchor.includes("right")) {
+    topLeftX -= totalWidth
+  } else if (!anchor.includes("left")) {
+    topLeftX -= totalWidth / 2
+  }
+
+  if (anchor.includes("bottom")) {
+    topLeftY += totalHeight
+  } else if (!anchor.includes("top")) {
+    topLeftY += totalHeight / 2
+  }
+
+  return { topLeftX, topLeftY }
+}
 
 export const getTableDimensions = (
   schematicTable: SchematicTable,
