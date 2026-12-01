@@ -21,37 +21,29 @@ export function resolveSchematicSymbol({
   if (!symbol?.legacyVariants?.length) return symbol
 
   for (const candidate of [symbol, ...symbol.legacyVariants]) {
+    if (candidate.ports.length !== schPorts.length) continue
     const matches = matchSchPortsToSymbolPorts({
       schComponent,
       schPorts,
       symbol: candidate,
     })
-    if (
-      matches.length < 2 ||
-      matches.length !== schPorts.length ||
-      matches.length !== candidate.ports.length
-    ) {
-      continue
-    }
+    const [first, second] = matches
+    if (!first || !second || matches.length !== schPorts.length) continue
+
     const symbolToSchematicTransform = pointPairsToMatrix(
-      matches[1]!.symbolPort,
-      matches[1]!.schPort.center,
-      matches[0]!.symbolPort,
-      matches[0]!.schPort.center,
+      second.symbolPort,
+      second.schPort.center,
+      first.symbolPort,
+      first.schPort.center,
     )
     const allTerminalsMatch = matches.every(({ schPort, symbolPort }) => {
-      if (
-        schPort.pin_number !== undefined &&
-        !symbolPort.labels.includes(String(schPort.pin_number))
-      ) {
-        return false
-      }
-      const terminal = applyToPoint(symbolToSchematicTransform, symbolPort)
+      const { x, y } = applyToPoint(symbolToSchematicTransform, symbolPort)
+      const pinMatches =
+        schPort.pin_number === undefined ||
+        symbolPort.labels.includes(String(schPort.pin_number))
       return (
-        Math.hypot(
-          terminal.x - schPort.center.x,
-          terminal.y - schPort.center.y,
-        ) <= 1e-6
+        pinMatches &&
+        Math.hypot(x - schPort.center.x, y - schPort.center.y) <= 1e-6
       )
     })
     if (allTerminalsMatch) return candidate
