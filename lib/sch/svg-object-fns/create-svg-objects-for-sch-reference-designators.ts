@@ -1,3 +1,4 @@
+import { resolveSchematicSymbol } from "lib/utils/resolve-schematic-symbol"
 import { su } from "@tscircuit/circuit-json-util"
 import type {
   AnyCircuitElement,
@@ -6,7 +7,7 @@ import type {
 } from "circuit-json"
 import type { SvgObject } from "../../../lib/svg-object"
 import type { ColorMap } from "../../../lib/utils/colors"
-import { getSvg, symbols, type SchSymbol } from "schematic-symbols"
+import { getSvg, type SchSymbol } from "schematic-symbols"
 import {
   applyToPoint,
   compose,
@@ -67,12 +68,12 @@ export const createSvgObjectsForSchReferenceDesignators = ({
   for (const schComponent of schComponents) {
     if (!schComponent.symbol_name) continue
 
-    const symbol: SchSymbol = (symbols as any)[schComponent.symbol_name]
-    if (!symbol) continue
-
     const schPorts = su(circuitJson as any).schematic_port.list({
       schematic_component_id: schComponent.schematic_component_id,
     }) as SchematicPort[]
+
+    const symbol = resolveSchematicSymbol({ schComponent, schPorts })
+    if (!symbol) continue
 
     const srcComponent = su(circuitJson as any).source_component.get(
       schComponent.source_component_id!,
