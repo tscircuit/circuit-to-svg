@@ -231,6 +231,7 @@ export function convertCircuitJsonToSimulationGraphSvg({
     "svg",
     {
       xmlns: "http://www.w3.org/2000/svg",
+      class: "simulation-graph",
       width: outputWidth.toString(),
       height: outputHeight.toString(),
       style: `background-color: ${colorMap.schematic.background}`,

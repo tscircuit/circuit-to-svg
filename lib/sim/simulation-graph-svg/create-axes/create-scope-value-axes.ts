@@ -68,7 +68,6 @@ export function createScopeValueAxes({
           x: formatNumber(axisX),
           y: formatNumber(top - 12),
           "text-anchor": "middle",
-          style: `fill: ${entry.color}; font-size: 10px;`,
         },
         [textNode(entry.label)],
       ),
@@ -96,7 +95,6 @@ export function createScopeValueAxes({
             y: formatNumber(tickY),
             "text-anchor": textAnchor,
             "dominant-baseline": "middle",
-            style: `fill: ${entry.color}; font-size: 10px;`,
           },
           [
             textNode(

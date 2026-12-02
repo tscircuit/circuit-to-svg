@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import { convertCircuitJsonToSimulationGraphSvg } from "lib"
 import type { CircuitJsonWithSimulation } from "lib/sim/types"
+import { LEGEND_FONT_SIZE } from "lib/sim/simulation-graph-svg/simulation-graph-svg-shared"
 import { estimateTextWidth } from "lib/sch/estimate-text-width"
 import { parseSync } from "svgson"
 
@@ -46,7 +47,8 @@ test("default simulation SVG contains the full DAC legend", () => {
     const text = item.children.find((node) => node.name === "text")!
     for (const line of text.children) {
       const label = line.children.map((node) => node.value).join("")
-      const rightEdge = originX + 20 + estimateTextWidth(label) * 11
+      const rightEdge =
+        originX + 20 + estimateTextWidth(label) * LEGEND_FONT_SIZE
       expect(rightEdge).toBeLessThanOrEqual(canvasWidth - 10)
     }
   }

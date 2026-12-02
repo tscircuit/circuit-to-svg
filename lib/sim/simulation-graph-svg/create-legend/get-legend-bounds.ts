@@ -1,5 +1,6 @@
 import { estimateTextWidth } from "lib/sch/estimate-text-width"
 import {
+  LEGEND_FONT_SIZE,
   MARGIN,
   type PreparedSimulationGraph,
 } from "../simulation-graph-svg-shared"
@@ -7,7 +8,6 @@ import { LEGEND_LINE_HEIGHT } from "./create-legend-item"
 import { wrapLegendText } from "./wrap-legend-text"
 
 export const LEGEND_MIN_SPACING = 24
-const LEGEND_FONT_SIZE = 11
 const LEGEND_PADDING = 16
 
 /** Expand the canvas around the existing plot and legend anchors. */
@@ -28,7 +28,7 @@ export function getLegendBounds({
     const textWidth =
       Math.max(...lines.map((line) => estimateTextWidth(line))) *
       LEGEND_FONT_SIZE
-    // Arial metrics plus slack for the preferred Inter/Helvetica fallbacks.
+    // Allow slack for platform differences in the sans-serif font metrics.
     rightEdge = Math.max(
       rightEdge,
       width - MARGIN.right + 30 + textWidth * 1.2 + LEGEND_PADDING,
