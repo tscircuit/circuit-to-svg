@@ -6,10 +6,7 @@ import {
 } from "lib"
 import { parseSync } from "svgson"
 
-// circuit-json#1068 adds this optional field to rectangular paste apertures.
-type RectPaste = Extract<PcbSolderPaste, { shape: "rect" | "rotated_rect" }> & {
-  corner_radius?: number
-}
+type RectPaste = Extract<PcbSolderPaste, { shape: "rect" | "rotated_rect" }>
 type Layer = "top" | "bottom"
 
 const board: AnyCircuitElement = {
@@ -130,10 +127,9 @@ for (const layer of ["top", "bottom"] as const) {
           ? "rect"
           : `rotated_rect ${geometry.ccw_rotation} deg`
       const paste = makePaste(layer, geometry)
-      // Render and parse outside test.failing so setup errors cannot satisfy it.
       const attributes = getPasteRect(render([board, paste], layer))
 
-      test.failing(`${layer} ${view} ${name} scales its corner radius`, () => {
+      test(`${layer} ${view} ${name} scales its corner radius`, () => {
         expect(Number(attributes.rx) / Number(attributes.width)).toBeCloseTo(
           0.8 / 3.2,
         )

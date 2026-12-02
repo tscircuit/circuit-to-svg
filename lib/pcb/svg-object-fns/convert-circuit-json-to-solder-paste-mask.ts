@@ -40,6 +40,14 @@ export function createSvgObjectsFromSolderPaste(
   if (solderPaste.shape === "rect" || solderPaste.shape === "rotated_rect") {
     const width = solderPaste.width * Math.abs(transform.a)
     const height = solderPaste.height * Math.abs(transform.d)
+    const cornerRadius = solderPaste.corner_radius ?? 0
+    const roundedCorners =
+      cornerRadius > 0
+        ? {
+            rx: (cornerRadius * Math.abs(transform.a)).toString(),
+            ry: (cornerRadius * Math.abs(transform.d)).toString(),
+          }
+        : {}
 
     if (solderPaste.shape === "rotated_rect" && solderPaste.ccw_rotation) {
       return [
@@ -53,6 +61,7 @@ export function createSvgObjectsFromSolderPaste(
             y: (-height / 2).toString(),
             width: width.toString(),
             height: height.toString(),
+            ...roundedCorners,
             transform: `translate(${x} ${y}) rotate(${-solderPaste.ccw_rotation})`,
             "data-type": "pcb_solder_paste",
             "data-pcb-layer": solderPaste.layer,
@@ -72,6 +81,7 @@ export function createSvgObjectsFromSolderPaste(
           y: (y - height / 2).toString(),
           width: width.toString(),
           height: height.toString(),
+          ...roundedCorners,
           "data-type": "pcb_solder_paste",
           "data-pcb-layer": solderPaste.layer,
         },
