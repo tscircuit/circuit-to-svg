@@ -14,6 +14,7 @@ import { createSvgObjectsFromAssemblyComponent } from "./svg-object-fns/create-s
 import { createSvgObjectsFromAssemblyHole } from "./svg-object-fns/create-svg-objects-from-assembly-hole"
 import { createSvgObjectsFromAssemblyPlatedHole } from "./svg-object-fns/create-svg-objects-from-assembly-plated-hole"
 import { createSvgObjectsFromAssemblySmtPad } from "./svg-object-fns/create-svg-objects-from-assembly-smt-pad"
+import { getComprehensivePcbBounds } from "../pcb/get-pcb-bounds-from-circuit-json"
 import { getSoftwareUsedString } from "../utils/get-software-used-string"
 import { CIRCUIT_TO_SVG_VERSION } from "../package-version"
 import { createErrorTextOverlay } from "../utils/create-error-text-overlay"
@@ -49,13 +50,46 @@ export function convertCircuitJsonToAssemblySvg(
   // Process all elements to determine bounds
   for (const item of soup) {
     if (item.type === "pcb_board") {
-      const center = item.center
-      const width = item.width || 0
-      const height = item.height || 0
-      minX = Math.min(minX, center.x - width / 2)
-      minY = Math.min(minY, center.y - height / 2)
-      maxX = Math.max(maxX, center.x + width / 2)
-      maxY = Math.max(maxY, center.y + height / 2)
+      if (
+        item.outline &&
+        Array.isArray(item.outline) &&
+        item.outline.length >= 3
+      ) {
+        for (const pt of item.outline) {
+          minX = Math.min(minX, pt.x)
+          minY = Math.min(minY, pt.y)
+          maxX = Math.max(maxX, pt.x)
+          maxY = Math.max(maxY, pt.y)
+        }
+      } else if (item.center) {
+        const center = item.center
+        const width = item.width || 0
+        const height = item.height || 0
+        minX = Math.min(minX, center.x - width / 2)
+        minY = Math.min(minY, center.y - height / 2)
+        maxX = Math.max(maxX, center.x + width / 2)
+        maxY = Math.max(maxY, center.y + height / 2)
+      }
+    }
+  }
+
+  if (
+    !Number.isFinite(minX) ||
+    !Number.isFinite(minY) ||
+    !Number.isFinite(maxX) ||
+    !Number.isFinite(maxY)
+  ) {
+    const fallbackBounds = getComprehensivePcbBounds(soup)
+    if (fallbackBounds.hasBounds) {
+      minX = fallbackBounds.minX
+      minY = fallbackBounds.minY
+      maxX = fallbackBounds.maxX
+      maxY = fallbackBounds.maxY
+    } else {
+      minX = -5
+      minY = -5
+      maxX = 5
+      maxY = 5
     }
   }
 
