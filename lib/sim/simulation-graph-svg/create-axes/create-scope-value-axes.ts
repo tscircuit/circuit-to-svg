@@ -1,4 +1,5 @@
 import type { SvgObject } from "lib/svg-object"
+import { getScopeTextColors } from "../get-scope-text-colors"
 import { formatValueWithUnit } from "../format-value-with-unit"
 import {
   type AxisInfo,
@@ -51,6 +52,7 @@ export function createScopeValueAxes({
     const tickEndX = side === "left" ? axisX + 6 : axisX - 6
     const traceDisplay = entry.scopeTraceDisplay
     if (!isUsableScopeTraceDisplay(traceDisplay)) continue
+    const textColors = getScopeTextColors(entry.color)
 
     axisElements.push(
       svgElement("line", {
@@ -68,7 +70,7 @@ export function createScopeValueAxes({
           x: formatNumber(axisX),
           y: formatNumber(top - 12),
           "text-anchor": "middle",
-          style: `fill: ${entry.color};`,
+          style: `fill: ${textColors.axisTitle};`,
         },
         [textNode(entry.label)],
       ),

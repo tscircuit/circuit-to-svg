@@ -1,4 +1,5 @@
 import type { SvgObject } from "lib/svg-object"
+import { getScopeTextColors } from "../get-scope-text-colors"
 import { formatDivs, formatValueWithUnit } from "../format-value-with-unit"
 import {
   LEGEND_FONT_SIZE,
@@ -55,6 +56,7 @@ function createScopeLegendCard(
   y: number,
 ): SvgObject {
   const scopeTraceDisplay = entry.scopeTraceDisplay
+  const textColors = getScopeTextColors(entry.color)
   const unit = isCurrentGraph(entry.graph) ? "A" : "V"
   const unitsPerDiv =
     scopeTraceDisplay && isUsableScopeTraceDisplay(scopeTraceDisplay)
@@ -118,6 +120,7 @@ function createScopeLegendCard(
           y: formatNumber(SCOPE_LEGEND_HEADER_HEIGHT / 2),
           "text-anchor": "middle",
           "dominant-baseline": "middle",
+          style: `fill: ${textColors.legendHeader};`,
         },
         [textNode(channelName)],
       ),
@@ -133,9 +136,6 @@ function createScopeLegendCard(
                 lineIndex * bodyLineSpacing,
             ),
             "dominant-baseline": "hanging",
-            ...(label && lineIndex === 0
-              ? { style: `fill: ${entry.color};` }
-              : {}),
           },
           [textNode(line)],
         ),

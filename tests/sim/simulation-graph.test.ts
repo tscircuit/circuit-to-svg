@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import Color from "color"
 import { createElement } from "react"
 import { parseSync } from "svgson"
 import {
@@ -6,6 +7,7 @@ import {
   convertCircuitJsonToSimulationGraphSvg,
 } from "lib"
 import type { CircuitJsonWithSimulation } from "lib/sim/types"
+import { colorMap } from "lib/utils/colors"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const simulationExperimentId = "exp-1"
@@ -259,9 +261,37 @@ test("uses oscilloscope traces through voltage graph provenance", () => {
         ),
     )
     expect(channelNames).toHaveLength(2)
-    for (const channelName of channelNames) {
-      expect(channelName.attributes.style).toBe(`fill: ${color};`)
-    }
+    const axisName = channelNames.find(
+      (node) => node.attributes.class?.includes("axis-title-y-scope"),
+    )!
+    const cardName = channelNames.find(
+      (node) => node.attributes.class === "scope-channel-detail",
+    )!
+    const headingColor = Color(
+      axisName.attributes.style!.match(/fill:\s*([^;]+)/)![1]!,
+    )
+    expect(
+      headingColor.contrast(Color(colorMap.schematic.background)),
+    ).toBeGreaterThanOrEqual(4.5)
+    expect(headingColor.hue()).toBeCloseTo(Color(color).hue(), 0)
+    expect(cardName.attributes.style).toBeUndefined()
+  }
+  const channelCards = nodes.filter(
+    (node) => node.attributes.class === "scope-channel",
+  )
+  for (const card of channelCards) {
+    const header = card.children.find(
+      (node) => node.attributes.class === "scope-channel-header-text",
+    )!
+    const bar = card.children.find(
+      (node) => node.name === "rect" && node.attributes.fill,
+    )!
+    const textColor = Color(
+      header.attributes.style!.match(/fill:\s*([^;]+)/)![1]!,
+    )
+    expect(
+      textColor.contrast(Color(bar.attributes.fill!)),
+    ).toBeGreaterThanOrEqual(4.5)
   }
   const numericLabels = nodes.filter(
     (node) =>
