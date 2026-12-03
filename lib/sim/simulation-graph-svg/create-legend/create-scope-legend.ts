@@ -133,6 +133,9 @@ function createScopeLegendCard(
                 lineIndex * bodyLineSpacing,
             ),
             "dominant-baseline": "hanging",
+            ...(label && lineIndex === 0
+              ? { style: `fill: ${entry.color};` }
+              : {}),
           },
           [textNode(line)],
         ),

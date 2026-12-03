@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { createElement } from "react"
+import { parseSync } from "svgson"
 import {
   convertCircuitJsonToSchematicSimulationSvg,
   convertCircuitJsonToSimulationGraphSvg,
@@ -241,6 +242,38 @@ test("uses oscilloscope traces through voltage graph provenance", () => {
   expect(svg).toContain("3.3 V")
   expect(svg).toContain('width="400"')
   expect(svg).toContain('height="488"')
+
+  const nodes = [parseSync(svg)]
+  for (let index = 0; index < nodes.length; index++) {
+    nodes.push(...nodes[index]!.children)
+  }
+  for (const [name, color] of [
+    ["VO", "#315cff"],
+    ["L1", "#ff8c00"],
+  ] as const) {
+    const channelNames = nodes.filter(
+      (node) =>
+        node.name === "text" &&
+        node.children.some(
+          (child) => child.type === "text" && child.value === name,
+        ),
+    )
+    expect(channelNames).toHaveLength(2)
+    for (const channelName of channelNames) {
+      expect(channelName.attributes.style).toBe(`fill: ${color};`)
+    }
+  }
+  const numericLabels = nodes.filter(
+    (node) =>
+      node.name === "text" &&
+      (node.attributes.class === "scope-channel-detail" ||
+        node.attributes.class?.includes("axis-label-y-scope")) &&
+      /^[+-]?\d/.test(node.children[0]?.value ?? ""),
+  )
+  expect(numericLabels.length).toBeGreaterThan(0)
+  for (const numericLabel of numericLabels) {
+    expect(numericLabel.attributes.style).toBeUndefined()
+  }
   expect(svg).toMatchSvgSnapshot(import.meta.path, "oscilloscope-trace-display")
 })
 
