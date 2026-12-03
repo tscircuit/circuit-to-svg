@@ -68,6 +68,7 @@ export function createScopeValueAxes({
           x: formatNumber(axisX),
           y: formatNumber(top - 12),
           "text-anchor": "middle",
+          style: `fill: ${entry.color};`,
         },
         [textNode(entry.label)],
       ),
