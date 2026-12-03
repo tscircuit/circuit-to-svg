@@ -7,7 +7,7 @@ import {
 import { LEGEND_LINE_HEIGHT } from "./create-legend-item"
 import { wrapLegendText } from "./wrap-legend-text"
 
-export const LEGEND_MIN_SPACING = 24
+export const LEGEND_MIN_SPACING = 30
 const LEGEND_PADDING = 16
 
 /** Expand the canvas around the existing plot and legend anchors. */

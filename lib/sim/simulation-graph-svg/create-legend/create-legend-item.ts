@@ -6,7 +6,7 @@ import {
   textNode,
 } from "../simulation-graph-svg-shared"
 
-export const LEGEND_LINE_HEIGHT = 20
+export const LEGEND_LINE_HEIGHT = 26
 
 export function createLegendItem(
   entry: PreparedSimulationGraph,

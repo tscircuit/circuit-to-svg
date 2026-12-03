@@ -1,6 +1,7 @@
 import type { SvgObject } from "lib/svg-object"
 import { formatDivs, formatValueWithUnit } from "../format-value-with-unit"
 import {
+  LEGEND_FONT_SIZE,
   type PreparedSimulationGraph,
   SCOPE_LEGEND_GAP,
   formatNumber,
@@ -18,9 +19,8 @@ import {
   getScopeLegendGridLayout,
 } from "./get-scope-legend-grid-layout"
 
-const SCOPE_LEGEND_HEADER_HEIGHT = 20
+const SCOPE_LEGEND_HEADER_HEIGHT = 26
 const SCOPE_LEGEND_BODY_PADDING = 8
-const SCOPE_LEGEND_BODY_FONT_SIZE = 14
 
 export function createScopeLegend(
   graphs: PreparedSimulationGraph[],
@@ -73,7 +73,7 @@ function createScopeLegendCard(
       ? (SCOPE_LEGEND_CARD_HEIGHT -
           SCOPE_LEGEND_HEADER_HEIGHT -
           SCOPE_LEGEND_BODY_PADDING * 2 -
-          SCOPE_LEGEND_BODY_FONT_SIZE) /
+          LEGEND_FONT_SIZE) /
         (bodyLines.length - 1)
       : 0
 
@@ -115,8 +115,9 @@ function createScopeLegendCard(
         {
           class: "scope-channel-header-text",
           x: formatNumber(SCOPE_LEGEND_CARD_WIDTH / 2),
-          y: "14",
+          y: formatNumber(SCOPE_LEGEND_HEADER_HEIGHT / 2),
           "text-anchor": "middle",
+          "dominant-baseline": "middle",
         },
         [textNode(channelName)],
       ),
