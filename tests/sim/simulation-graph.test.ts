@@ -240,7 +240,7 @@ test("uses oscilloscope traces through voltage graph provenance", () => {
   expect(svg).toContain("5 V/div")
   expect(svg).toContain("3.3 V")
   expect(svg).toContain('width="400"')
-  expect(svg).toContain('height="442"')
+  expect(svg).toContain('height="458"')
   expect(svg).toMatchSvgSnapshot(import.meta.path, "oscilloscope-trace-display")
 })
 

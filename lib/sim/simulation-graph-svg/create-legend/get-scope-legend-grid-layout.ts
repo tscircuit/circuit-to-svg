@@ -1,5 +1,5 @@
 export const SCOPE_LEGEND_CARD_WIDTH = 118
-export const SCOPE_LEGEND_CARD_HEIGHT = 94
+export const SCOPE_LEGEND_CARD_HEIGHT = 110
 export const SCOPE_LEGEND_CARD_GAP = 18
 
 export interface ScopeLegendGridLayout {

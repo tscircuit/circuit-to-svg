@@ -55,8 +55,8 @@ export const DEFAULT_HEIGHT = 600
 export const LEGEND_FONT_SIZE = 14
 export const MARGIN = { top: 64, right: 100, bottom: 80, left: 100 }
 export const SCOPE_LEGEND_GAP = 24
-export const SCOPE_AXIS_SPACING = 56
-export const SCOPE_AXIS_LABEL_WIDTH = 56
+export const SCOPE_AXIS_SPACING = 72
+export const SCOPE_AXIS_LABEL_WIDTH = 64
 export const SCOPE_AXIS_LABEL_PADDING = 8
 export const FALLBACK_LINE_COLOR = "#1f77b4"
 
