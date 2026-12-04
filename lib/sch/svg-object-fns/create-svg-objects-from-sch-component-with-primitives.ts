@@ -26,8 +26,9 @@ export const createSvgObjectsFromSchematicComponentWithPrimitives = ({
   transform: Matrix
   circuitJson: AnyCircuitElement[]
   colorMap: ColorMap
-}): SvgObject[] => {
+}): { primitives: SvgObject[]; backgroundRects: SvgObject[] } => {
   const svgObjects: SvgObject[] = []
+  const backgroundRects: SvgObject[] = []
   const compId = schComponent.schematic_component_id
 
   const componentElements = circuitJson
@@ -66,7 +67,8 @@ export const createSvgObjectsFromSchematicComponentWithPrimitives = ({
         }),
       )
     } else if (elm.type === "schematic_rect") {
-      svgObjects.push(
+      const layer = elm.layer === "background" ? backgroundRects : svgObjects
+      layer.push(
         ...createSvgObjectsFromSchematicRect({
           schRect: elm,
           transform,
@@ -143,5 +145,5 @@ export const createSvgObjectsFromSchematicComponentWithPrimitives = ({
     }
   }
 
-  return svgObjects
+  return { primitives: svgObjects, backgroundRects }
 }

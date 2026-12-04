@@ -7,13 +7,23 @@ import { createSvgObjectsFromSchematicComponentWithBox } from "./create-svg-obje
 import { createSvgObjectsFromSchematicComponentWithPrimitives } from "./create-svg-objects-from-sch-component-with-primitives"
 import { createSvgObjectsFromSchematicComponentWithSymbol } from "./create-svg-objects-from-sch-component-with-symbol"
 
+function dimmedGroup(children: SvgObject[]): SvgObject {
+  return {
+    type: "element",
+    name: "g",
+    value: "",
+    attributes: { opacity: "0.45" },
+    children,
+  }
+}
+
 export function createSvgObjectsFromSchematicComponent(params: {
   component: SchematicComponent
   doNotPlace: boolean
   transform: Matrix
   circuitJson: AnyCircuitElement[]
   colorMap: ColorMap
-}): SvgObject[] {
+}): { component: SvgObject; backgroundRects: SvgObject[] } {
   const { component } = params
 
   let boxOrSymbolElements: SvgObject[] = []
@@ -27,14 +37,16 @@ export function createSvgObjectsFromSchematicComponent(params: {
     }
   }
 
-  // Owned primitives render after box/symbol so they appear on top
-  const primitiveElements =
+  const { primitives, backgroundRects } =
     createSvgObjectsFromSchematicComponentWithPrimitives(params)
+  const innerElements = [...boxOrSymbolElements, ...primitives]
 
-  const innerElements = [...boxOrSymbolElements, ...primitiveElements]
-
-  return [
-    {
+  return {
+    backgroundRects:
+      params.doNotPlace && backgroundRects.length > 0
+        ? [dimmedGroup(backgroundRects)]
+        : backgroundRects,
+    component: {
       type: "element",
       name: "g",
       attributes: {
@@ -46,18 +58,9 @@ export function createSvgObjectsFromSchematicComponent(params: {
           : {}),
       },
       children: params.doNotPlace
-        ? [
-            {
-              type: "element",
-              name: "g",
-              value: "",
-              attributes: { opacity: "0.45" },
-              children: innerElements,
-            },
-            createSvgObjectForSchDoNotPlace(params),
-          ]
+        ? [dimmedGroup(innerElements), createSvgObjectForSchDoNotPlace(params)]
         : innerElements,
       value: "",
     },
-  ]
+  }
 }
