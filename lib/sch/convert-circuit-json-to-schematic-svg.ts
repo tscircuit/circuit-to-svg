@@ -205,6 +205,7 @@ export function convertCircuitJsonToSchematicSvg(
   const schPortHoverSvgs: SvgObject[] = []
   const schPortIndicatorSvgs: SvgObject[] = []
   const schPrimitiveSvgs: SvgObject[] = []
+  const schBackgroundRectSvgs: SvgObject[] = []
   const schSheetSvgs: SvgObject[] = []
   const schGraphicSvgs: SvgObject[] = []
   const graphicViewport = getSchematicGraphicViewport({
@@ -265,8 +266,8 @@ export function convertCircuitJsonToSchematicSvg(
         }),
       )
     } else if (elm.type === "schematic_component") {
-      schComponentSvgs.push(
-        ...createSvgObjectsFromSchematicComponent({
+      const { component, backgroundRects } =
+        createSvgObjectsFromSchematicComponent({
           component: elm,
           doNotPlace:
             elm.do_not_place ??
@@ -275,8 +276,9 @@ export function convertCircuitJsonToSchematicSvg(
           transform,
           circuitJson: sheetCircuitJson,
           colorMap,
-        }),
-      )
+        })
+      schComponentSvgs.push(component)
+      schBackgroundRectSvgs.push(...backgroundRects)
       schPortHoverSvgs.push(
         ...createSvgObjectsForSchComponentPortHovers({
           component: elm,
@@ -361,7 +363,9 @@ export function convertCircuitJsonToSchematicSvg(
       )
     } else if (elm.type === "schematic_rect") {
       if (elm.schematic_component_id) continue
-      schPrimitiveSvgs.push(
+      const layer =
+        elm.layer === "background" ? schBackgroundRectSvgs : schPrimitiveSvgs
+      layer.push(
         ...createSvgObjectsFromSchematicRect({
           schRect: elm,
           transform,
@@ -438,6 +442,7 @@ export function convertCircuitJsonToSchematicSvg(
     ...schDebugObjectSvgs,
     ...schSheetSvgs,
     ...schGroupSvgs,
+    ...schBackgroundRectSvgs,
     ...schTraceBaseSvgs,
     ...schTraceOverlaySvgs,
     ...schPrimitiveSvgs,

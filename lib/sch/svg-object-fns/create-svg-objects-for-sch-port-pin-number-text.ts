@@ -68,7 +68,8 @@ export const createSvgObjectsForSchPortPinNumberText = (params: {
     children: [
       {
         type: "text",
-        value: schPort.pin_number?.toString() || "",
+        value:
+          schPort.display_pin_number ?? schPort.pin_number?.toString() ?? "",
         name: "",
         attributes: {},
         children: [],
