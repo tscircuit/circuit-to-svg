@@ -1,0 +1,299 @@
+[
+  {
+    "type": "source_port",
+    "pin_number": 1,
+    "port_hints": ["GND", "pin1", "1"],
+    "name": "GND",
+    "source_port_id": "source_port_0",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net2"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 2,
+    "port_hints": ["VOUT", "pin2", "2"],
+    "name": "VOUT",
+    "source_port_id": "source_port_1",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net4"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 3,
+    "port_hints": ["VIN1", "pin3", "3"],
+    "name": "VIN1",
+    "source_port_id": "source_port_2",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net0"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 4,
+    "port_hints": ["PR1", "pin4", "4"],
+    "name": "PR1",
+    "source_port_id": "source_port_3",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net1"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 5,
+    "port_hints": ["MODE", "pin5", "5"],
+    "name": "MODE",
+    "source_port_id": "source_port_4",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net0"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 6,
+    "port_hints": ["VIN2", "pin6", "6"],
+    "name": "VIN2",
+    "source_port_id": "source_port_5",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net3"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 7,
+    "port_hints": ["VOUT", "pin7", "7"],
+    "name": "VOUT",
+    "source_port_id": "source_port_6",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net4"
+  },
+  {
+    "type": "source_port",
+    "pin_number": 8,
+    "port_hints": ["ST", "pin8", "8"],
+    "name": "ST",
+    "source_port_id": "source_port_7",
+    "source_component_id": "source_component_0",
+    "subcircuit_id": "subcircuit_source_group_0",
+    "subcircuit_connectivity_map_key": "unnamedsubcircuitsubcircuit_source_group_0_connectivity_net5"
+  },
+  {
+    "type": "source_component",
+    "ftype": "simple_chip",
+    "source_component_id": "source_component_0",
+    "name": "U1",
+    "manufacturer_part_number": "TPS2117",
+    "internally_connected_source_port_ids": [
+      ["source_port_1", "source_port_6"],
+      ["source_port_1", "source_port_6"]
+    ],
+    "source_group_id": "source_group_0"
+  },
+  {
+    "type": "source_component_internal_connection",
+    "source_component_internal_connection_id": "source_component_internal_connection_0",
+    "source_component_id": "source_component_0",
+    "source_port_ids": ["source_port_1", "source_port_6"],
+    "subcircuit_id": "subcircuit_source_group_0"
+  },
+  {
+    "type": "source_component_internal_connection",
+    "source_component_internal_connection_id": "source_component_internal_connection_1",
+    "source_component_id": "source_component_0",
+    "source_port_ids": ["source_port_1", "source_port_6"],
+    "subcircuit_id": "subcircuit_source_group_0"
+  },
+  {
+    "type": "schematic_component",
+    "size": {
+      "width": 3.1,
+      "height": 5.200000000000001
+    },
+    "center": {
+      "x": 7.926,
+      "y": -3.5500000000000003
+    },
+    "source_component_id": "source_component_0",
+    "schematic_component_id": "schematic_component_0",
+    "pin_spacing": 1.6,
+    "port_arrangement": {
+      "left_side": {
+        "pins": [3, 4, 5, 6],
+        "direction": "top-to-bottom"
+      },
+      "right_side": {
+        "pins": [2, 7, 8, 1],
+        "direction": "top-to-bottom"
+      }
+    },
+    "port_labels": {
+      "pin1": "GND",
+      "pin2": "VOUT",
+      "pin3": "VIN1",
+      "pin4": "PR1",
+      "pin5": "MODE",
+      "pin6": "VIN2",
+      "pin7": "VOUT",
+      "pin8": "ST"
+    },
+    "schematic_group_id": "schematic_group_0",
+    "is_box_with_pins": true
+  },
+  {
+    "type": "schematic_text",
+    "schematic_component_id": "schematic_component_0",
+    "schematic_text_id": "schematic_text_0",
+    "text": "TPS2117",
+    "font_size": 0.18,
+    "position": {
+      "x": 6.376,
+      "y": -6.280000000000001
+    },
+    "rotation": 0,
+    "anchor": "left",
+    "color": "#222222"
+  },
+  {
+    "type": "schematic_text",
+    "schematic_component_id": "schematic_component_0",
+    "schematic_text_id": "schematic_text_1",
+    "text": "U1",
+    "font_size": 0.18,
+    "position": {
+      "x": 6.376,
+      "y": -0.8199999999999998
+    },
+    "rotation": 0,
+    "anchor": "left",
+    "color": "#222222"
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_0",
+    "source_port_id": "source_port_0",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 9.876000000000001,
+      "y": -5.950000000000001
+    },
+    "facing_direction": "right",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "right",
+    "true_ccw_index": 0,
+    "pin_number": 1,
+    "display_pin_label": "GND",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_1",
+    "source_port_id": "source_port_1",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 9.876000000000001,
+      "y": -1.15
+    },
+    "facing_direction": "right",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "right",
+    "true_ccw_index": 1,
+    "pin_number": 2,
+    "display_pin_label": "VOUT",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false,
+    "display_pin_number": "2,7"
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_2",
+    "source_port_id": "source_port_2",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 5.976,
+      "y": -1.15
+    },
+    "facing_direction": "left",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "left",
+    "true_ccw_index": 2,
+    "pin_number": 3,
+    "display_pin_label": "VIN1",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_3",
+    "source_port_id": "source_port_3",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 5.976,
+      "y": -2.75
+    },
+    "facing_direction": "left",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "left",
+    "true_ccw_index": 3,
+    "pin_number": 4,
+    "display_pin_label": "PR1",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_4",
+    "source_port_id": "source_port_4",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 5.976,
+      "y": -4.35
+    },
+    "facing_direction": "left",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "left",
+    "true_ccw_index": 4,
+    "pin_number": 5,
+    "display_pin_label": "MODE",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_5",
+    "source_port_id": "source_port_5",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 5.976,
+      "y": -5.950000000000001
+    },
+    "facing_direction": "left",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "left",
+    "true_ccw_index": 5,
+    "pin_number": 6,
+    "display_pin_label": "VIN2",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false
+  },
+  {
+    "type": "schematic_port",
+    "schematic_port_id": "schematic_port_7",
+    "source_port_id": "source_port_7",
+    "schematic_component_id": "schematic_component_0",
+    "center": {
+      "x": 9.876000000000001,
+      "y": -4.3500000000000005
+    },
+    "facing_direction": "right",
+    "distance_from_component_edge": 0.4,
+    "side_of_component": "right",
+    "true_ccw_index": 7,
+    "pin_number": 8,
+    "display_pin_label": "ST",
+    "display_pin_label_font_size": 0.25,
+    "is_connected": false
+  }
+]
