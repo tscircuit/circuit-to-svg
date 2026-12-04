@@ -202,6 +202,11 @@ export function convertCircuitJsonToPcbSvg(
       (element) => !element.type.startsWith("pcb_fabrication_note_"),
     )
   }
+  if (options?.showPcbNotes === false) {
+    circuitJson = circuitJson.filter(
+      (element) => !element.type.startsWith("pcb_note_"),
+    )
+  }
   const xRayActive = Boolean(options?.xRayElementIds?.length)
   if (
     xRayActive &&
