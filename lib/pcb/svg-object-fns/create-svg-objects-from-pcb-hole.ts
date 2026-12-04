@@ -22,7 +22,8 @@ export function createSvgObjectsFromPcbHole(
   const shouldShowSolderMask =
     showSolderMask && isCoveredWithSolderMask && soldermaskMargin !== 0
 
-  const solderMaskColor = colorMap.soldermask.top
+  const solderMaskColor =
+    layer === "bottom" ? colorMap.soldermask.bottom : colorMap.soldermask.top
 
   if (hole.hole_shape === "circle" || hole.hole_shape === "square") {
     const scaledDiameter = hole.hole_diameter * Math.abs(transform.a)
@@ -67,6 +68,10 @@ export function createSvgObjectsFromPcbHole(
             "data-type": "pcb_hole",
             "data-pcb-layer": "drill",
           },
+        }
+
+        if (maskRadius <= 0) {
+          return [coveredElement]
         }
 
         const exposedElement: SvgObject = {
@@ -148,6 +153,10 @@ export function createSvgObjectsFromPcbHole(
           "data-type": "pcb_hole",
           "data-pcb-layer": "drill",
         },
+      }
+
+      if (maskDiameter <= 0) {
+        return [coveredElement]
       }
 
       const exposedElement: SvgObject = {
@@ -239,6 +248,10 @@ export function createSvgObjectsFromPcbHole(
         },
       }
 
+      if (maskRx <= 0 || maskRy <= 0) {
+        return [coveredElement]
+      }
+
       const exposedElement: SvgObject = {
         name: "ellipse",
         type: "element",
@@ -325,6 +338,10 @@ export function createSvgObjectsFromPcbHole(
           "data-type": "pcb_hole",
           "data-pcb-layer": "drill",
         },
+      }
+
+      if (maskWidth <= 0 || maskHeight <= 0) {
+        return [coveredElement]
       }
 
       const exposedElement: SvgObject = {
@@ -450,6 +467,10 @@ export function createSvgObjectsFromPcbHole(
         },
       }
 
+      if (maskWidth <= 0 || maskHeight <= 0) {
+        return [coveredElement]
+      }
+
       const exposedElement: SvgObject = {
         name: "path",
         type: "element",
@@ -571,6 +592,10 @@ export function createSvgObjectsFromPcbHole(
         },
       }
 
+      if (maskWidth <= 0 || maskHeight <= 0) {
+        return [coveredElement]
+      }
+
       const exposedElement: SvgObject = {
         name: "path",
         type: "element",
@@ -599,6 +624,7 @@ export function createSvgObjectsFromPcbHole(
         class: "pcb-soldermask-cutout",
         fill: colorMap.substrate,
         d: maskPathD,
+        transform: `translate(${x} ${y}) rotate(${-rotation})`,
         "data-type": "pcb_soldermask_opening",
         "data-pcb-layer": layer,
       },
