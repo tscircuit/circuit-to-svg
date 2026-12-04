@@ -8,7 +8,7 @@ import type { ColorMap } from "lib/utils/colors"
 import { getSchScreenFontSize } from "lib/utils/get-sch-font-size"
 import { getSchStrokeSize } from "lib/utils/get-sch-stroke-size"
 import { applyToPoint, type Matrix } from "transformation-matrix"
-import { getTableDimensions } from "../get-table-dimensions"
+import { getTableDimensions, getTableTopLeft } from "../get-table-dimensions"
 
 export const createSvgObjectsFromSchematicTable = ({
   schematicTable,
@@ -35,22 +35,12 @@ export const createSvgObjectsFromSchematicTable = ({
   const totalWidth = column_widths.reduce((a, b) => a + b, 0)
   const totalHeight = row_heights.reduce((a, b) => a + b, 0)
 
-  let topLeftX = anchor_position.x
-  let topLeftY = anchor_position.y
-
-  // Horizontal alignment
-  if (anchor.includes("center")) {
-    topLeftX -= totalWidth / 2
-  } else if (anchor.includes("right")) {
-    topLeftX -= totalWidth
-  }
-
-  // Vertical alignment
-  if (anchor.includes("center")) {
-    topLeftY += totalHeight / 2
-  } else if (anchor.includes("bottom")) {
-    topLeftY += totalHeight
-  }
+  const { topLeftX, topLeftY } = getTableTopLeft({
+    anchorPosition: anchor_position,
+    anchor,
+    totalWidth,
+    totalHeight,
+  })
 
   const svgObjects: SvgObject[] = []
   const borderStrokeWidth = border_width * Math.abs(transform.a)
