@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test"
+import Color from "color"
 import { createElement } from "react"
+import { parseSync } from "svgson"
 import {
   convertCircuitJsonToSchematicSimulationSvg,
   convertCircuitJsonToSimulationGraphSvg,
 } from "lib"
 import type { CircuitJsonWithSimulation } from "lib/sim/types"
+import { colorMap } from "lib/utils/colors"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const simulationExperimentId = "exp-1"
@@ -240,7 +243,67 @@ test("uses oscilloscope traces through voltage graph provenance", () => {
   expect(svg).toContain("5 V/div")
   expect(svg).toContain("3.3 V")
   expect(svg).toContain('width="400"')
-  expect(svg).toContain('height="442"')
+  expect(svg).toContain('height="488"')
+
+  const nodes = [parseSync(svg)]
+  for (let index = 0; index < nodes.length; index++) {
+    nodes.push(...nodes[index]!.children)
+  }
+  for (const [name, color] of [
+    ["VO", "#315cff"],
+    ["L1", "#ff8c00"],
+  ] as const) {
+    const channelNames = nodes.filter(
+      (node) =>
+        node.name === "text" &&
+        node.children.some(
+          (child) => child.type === "text" && child.value === name,
+        ),
+    )
+    expect(channelNames).toHaveLength(2)
+    const axisName = channelNames.find(
+      (node) => node.attributes.class?.includes("axis-title-y-scope"),
+    )!
+    const cardName = channelNames.find(
+      (node) => node.attributes.class === "scope-channel-detail",
+    )!
+    const headingColor = Color(
+      axisName.attributes.style!.match(/fill:\s*([^;]+)/)![1]!,
+    )
+    expect(
+      headingColor.contrast(Color(colorMap.schematic.background)),
+    ).toBeGreaterThanOrEqual(4.5)
+    expect(headingColor.hue()).toBeCloseTo(Color(color).hue(), 0)
+    expect(cardName.attributes.style).toBeUndefined()
+  }
+  const channelCards = nodes.filter(
+    (node) => node.attributes.class === "scope-channel",
+  )
+  for (const card of channelCards) {
+    const header = card.children.find(
+      (node) => node.attributes.class === "scope-channel-header-text",
+    )!
+    const bar = card.children.find(
+      (node) => node.name === "rect" && node.attributes.fill,
+    )!
+    const textColor = Color(
+      header.attributes.style!.match(/fill:\s*([^;]+)/)![1]!,
+    )
+    expect(
+      textColor.contrast(Color(bar.attributes.fill!)),
+    ).toBeGreaterThanOrEqual(4.5)
+  }
+  const numericLabels = nodes.filter(
+    (node) =>
+      node.name === "text" &&
+      (node.attributes.class === "scope-channel-detail" ||
+        node.attributes.class?.includes("axis-label-y-scope")) &&
+      /^[+-]?\d/.test(node.children[0]?.value ?? ""),
+  )
+  expect(numericLabels.length).toBeGreaterThan(0)
+  for (const numericLabel of numericLabels) {
+    expect(numericLabel.attributes.style).toBeUndefined()
+  }
   expect(svg).toMatchSvgSnapshot(import.meta.path, "oscilloscope-trace-display")
 })
 
