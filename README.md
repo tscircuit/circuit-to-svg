@@ -44,6 +44,7 @@ Explore the API sections below to render PCB, assembly, system, pinout, simulati
 | [`convertCircuitJsonToSchematicSvg`](#convertcircuitjsontoschematicsvg) | Generate schematic SVG output from Circuit JSON. |
 | [`convertCircuitJsonToSchematicSimulationSvg`](#convertcircuitjsontoschematicsimulationsvg) | Overlay simulation data on schematic diagrams. |
 | [`convertCircuitJsonToPcbSvg`](#convertcircuitjsontopcbsvg) | Render PCB layouts as SVG graphics. |
+| [`convertCircuitJsonToPcbStackupSvg`](#convertcircuitjsontopcbstackupsvg) | Render a physical layer cross-section with materials, thicknesses, and via spans. |
 | [`convertCircuitJsonToSolderPasteMask`](#convertcircuitjsontosolderpastemask) | Create solder paste mask layers for fabrication. |
 | [`convertCircuitJsonToAssemblySvg`](#convertcircuitjsontoassemblysvg) | Produce assembly view SVGs for board visualization. |
 | [`convertCircuitJsonToSystemSvg`](#convertcircuitjsontosystemsvg) | Render resolved system block diagrams. |
@@ -158,6 +159,68 @@ const schematicSvg = convertCircuitJsonToSchematicSvg(circuitJson, {
 - `showErrorsInTextOverlay` – display error messages at the top of the SVG.
   This optional overview is independent of the local `shouldDrawErrors`
   callouts.
+
+## convertCircuitJsonToPcbStackupSvg
+
+`convertCircuitJsonToPcbStackupSvg(circuitJson: AnyCircuitElement[], options?: PcbStackupSvgOptions): string`
+
+Renders a top-to-bottom cross-section beside an aligned layer table, inspired by
+the [Altium viewer's stackup view](https://my.altium.com/altium-365/getting-started/layer-stackup).
+Copper, core/prepreg dielectrics, and solder mask come from the selected board's
+`pcb_stackup` record. Hover a layer or via span for details and highlighting.
+
+```typescript
+import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
+
+const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
+  title: 'Six-layer controller · Layer stackup',
+  units: 'mm',
+  selectedLayerIndex: 4,
+})
+```
+
+![Six-layer physical stackup with selected core](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
+
+### Options
+
+- `pcbBoardId` – select a board in a panel; defaults to the first board.
+- `width` / `height` – output size in pixels; defaults to width `1200` and a
+  content-derived height. Supplying one dimension preserves the aspect ratio;
+  supplying both fits the diagram within those bounds.
+- `title` – heading and accessible SVG title.
+- `units` – `"mm"` (default) or `"mil"` for all thickness labels.
+- `selectedLayerIndex` – highlight a zero-based physical layer index, including
+  dielectric and solder mask layers.
+- `selectedViaId` – highlight the span containing this board's via.
+- `includeVersion` – include `data-circuit-to-svg-version` on the root SVG.
+
+Via columns group actual board-owned `pcb_via` records by drill span, with
+through, blind, and buried counts. Explicit drill bounds take precedence over
+legacy `from_layer` / `to_layer`, followed by the outermost entries in `layers`.
+`through_hole: true` supplies the outer board layers when drill bounds are absent.
+Columns illustrate spans, not XY positions or drill diameters. Thin layers are
+enlarged; the diagram is not a dimensionally scaled manufacturing drawing.
+
+Without `pcb_stackup`, the view infers copper order from `num_layers` and places
+an unspecified dielectric between adjacent copper layers. It marks the result
+as inferred and shows unknown thicknesses as `—`, preserving only the nominal
+board thickness. It does not invent copper weights, solder mask, or core/prepreg
+construction. The existing real six-layer AM3352 fixture demonstrates this mode
+with all 935 vias (541 through, 288 blind, 106 buried):
+
+![Real AM3352 six-layer board](./tests/pcb-stackup/__snapshots__/am3352-six-layer.snap.svg)
+
+The standalone SVG has native hover tooltips and CSS highlighting. Layer groups
+retain `data-stackup-layer-index`, `data-layer-type`, `data-layer` (copper), and
+`data-thickness-mm` (when known). Via groups retain `data-from-layer`,
+`data-to-layer`, `data-via-kind`, and JSON-encoded `data-pcb-via-ids`. An embedding
+viewer can use these attributes with the selection options; see the interactive
+[Cosmos example](./examples/pcb/pcb-stackup.fixture.tsx).
+
+Missing boards, duplicate stackups or copper layers, invalid layer thicknesses,
+unresolvable via spans, and invalid selections throw errors. Unrelated boards'
+stackups and vias are ignored. This renderer accepts Circuit JSON; Altium file
+import remains the responsibility of the caller.
 
 ## convertCircuitJsonToPcbSvg
 
