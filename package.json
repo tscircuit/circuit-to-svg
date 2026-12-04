@@ -47,7 +47,7 @@
     "react-cosmos": "7.0.0",
     "react-cosmos-plugin-vite": "7.0.0",
     "react-dom": "19.1.0",
-    "schematic-symbols": "^0.0.246",
+    "schematic-symbols": "https://codeload.github.com/KrishnaX12/schematic-symbols/tar.gz/e8b76682e72002711d4f7d7e3b91b83603d8ea44",
     "tscircuit": "^0.0.3295",
     "tsup": "^8.0.2",
     "typescript": "^5.4.5",

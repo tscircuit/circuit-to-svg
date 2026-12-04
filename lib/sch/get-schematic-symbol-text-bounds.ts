@@ -1,3 +1,4 @@
+import { resolveSchematicSymbol } from "lib/utils/resolve-schematic-symbol"
 import type {
   AnyCircuitElement,
   SchematicComponent,
@@ -6,7 +7,7 @@ import type {
 import { getSchMmFontSize } from "lib/utils/get-sch-font-size"
 import { matchSchPortsToSymbolPorts } from "lib/utils/match-sch-ports-with-symbol-ports"
 import { pointPairsToMatrix } from "lib/utils/point-pairs-to-matrix"
-import { type SchSymbol, type TextPrimitive, symbols } from "schematic-symbols"
+import { type TextPrimitive } from "schematic-symbols"
 import { applyToPoint } from "transformation-matrix"
 import { estimateTextWidth } from "./estimate-text-width"
 
@@ -76,9 +77,10 @@ function getComponentSymbolTextBounds({
 }): Bounds | null {
   if (!component.symbol_name) return null
 
-  const symbol = (symbols as Record<string, SchSymbol | undefined>)[
-    component.symbol_name
-  ]
+  const symbol = resolveSchematicSymbol({
+    schComponent: component,
+    schPorts: schematicPorts,
+  })
   if (!symbol) return null
 
   const matchedPorts = matchSchPortsToSymbolPorts({
