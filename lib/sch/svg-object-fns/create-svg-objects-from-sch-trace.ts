@@ -20,12 +20,16 @@ export function createSchematicTrace({
   const overlayObjects: SvgObject[] = []
 
   let path = ""
+  let previousEdgeEnd: { x: number; y: number } | null = null
 
   // Process edges into an SVG path
   for (let edgeIndex = 0; edgeIndex < edges.length; edgeIndex++) {
     const edge = edges[edgeIndex]!
 
-    if (edge.is_crossing) continue
+    if (edge.is_crossing) {
+      previousEdgeEnd = null
+      continue
+    }
 
     // Transform the points using the matrix
     const [screenFromX, screenFromY] = applyToPoint(transform, [
@@ -37,12 +41,19 @@ export function createSchematicTrace({
       edge.to.y,
     ])
 
+    const isContiguous =
+      previousEdgeEnd !== null &&
+      Math.abs(edge.from.x - previousEdgeEnd.x) <= 1e-6 &&
+      Math.abs(edge.from.y - previousEdgeEnd.y) <= 1e-6
+
     // Regular straight line for non-crossing traces
-    if (edgeIndex === 0 || edges[edgeIndex - 1]?.is_crossing) {
-      path += `M ${screenFromX} ${screenFromY} L ${screenToX} ${screenToY}`
-    } else {
+    if (isContiguous) {
       path += ` L ${screenToX} ${screenToY}`
+    } else {
+      path += `${path ? " " : ""}M ${screenFromX} ${screenFromY} L ${screenToX} ${screenToY}`
     }
+
+    previousEdgeEnd = edge.to
   }
 
   // Note: draw the base wire first (below), then draw
@@ -105,6 +116,7 @@ export function createSchematicTrace({
     const dx = screenToX - screenFromX
     const dy = screenToY - screenFromY
     const len = Math.sqrt(dx * dx + dy * dy)
+    if (len === 0) continue
     const hopHeight = len * 0.7
 
     // Perpendicular vector
