@@ -82,6 +82,12 @@ export function getComprehensivePcbBounds(
           height: circuitJsonElm.height,
         })
       }
+    } else if (circuitJsonElm.type === "pcb_courtyard_pill") {
+      updateBounds({
+        center: circuitJsonElm.center,
+        width: circuitJsonElm.width,
+        height: circuitJsonElm.height,
+      })
     } else if (circuitJsonElm.type === "pcb_courtyard_rect") {
       updateBounds({
         center: circuitJsonElm.center,
