@@ -36,7 +36,7 @@
         "react-cosmos": "7.0.0",
         "react-cosmos-plugin-vite": "7.0.0",
         "react-dom": "19.1.0",
-        "schematic-symbols": "^0.0.246",
+        "schematic-symbols": "^0.0.251",
         "tscircuit": "^0.0.3295",
         "tsup": "^8.0.2",
         "typescript": "^5.4.5",
@@ -1114,7 +1114,7 @@
 
     "scheduler": ["scheduler@0.26.0", "", {}, "sha512-NlHwttCI/l5gCPR3D1nNXtWABUmBwvZpEQiD4IXSbIDq8BzLIK/7Ir5gTFSGZDUu37K5cMNp0hFtzO38sC7gWA=="],
 
-    "schematic-symbols": ["schematic-symbols@0.0.246", "", { "peerDependencies": { "typescript": "^5.5.4" } }, "sha512-9eGhCAhZ47lou8avjiPeLgUu5cznqnIkeRgafHP6mzY8v4XaI+Y2uNYRUGx0RQRkiJ5C8Wl6p3cUmevtHQ1wQA=="],
+    "schematic-symbols": ["schematic-symbols@0.0.251", "", { "peerDependencies": { "typescript": "^5.5.4" } }, "sha512-zmJuevtR2jRaKavE16+c1wnHwdpWyCqxCySiMNK4Kyg2uVyoGtV9mqqMpbWIrBpbIN/2VMiIk8L3pogSxnfZGg=="],
 
     "semver": ["semver@6.3.1", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA=="],
 
