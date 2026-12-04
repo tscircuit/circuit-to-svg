@@ -26,6 +26,11 @@ function StackupExample() {
   )
   return (
     <div>
+      <style>
+        {
+          ".pcb-stackup-example > svg { display: block; width: 100%; height: auto; }"
+        }
+      </style>
       <label>
         Units{" "}
         <select
@@ -99,6 +104,7 @@ function StackupExample() {
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: SVG click selection supplements native hover tooltips. */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: Demonstrates consuming SVG metadata with event delegation. */}
       <div
+        className="pcb-stackup-example"
         onClick={(event) => {
           const target = event.target as typeof event.target & {
             closest(
