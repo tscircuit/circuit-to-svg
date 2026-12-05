@@ -31,8 +31,6 @@
         "circuit-json-to-connectivity-map": "^0.0.23",
         "esbuild": "^0.20.2",
         "format-si-unit": "^0.0.12",
-        "kicad-to-circuit-json": "0.0.154",
-        "kicadts": "0.0.53",
         "performance-now": "^2.1.0",
         "react": "19.1.0",
         "react-cosmos": "7.0.0",

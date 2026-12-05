@@ -183,7 +183,7 @@ the renderer. Use that data for the viewer's board-info panel and controls.
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
 
 const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
-  title: 'Antmicro DDR5 Testbed · Layer stackup',
+  title: 'PCB layer stackup',
   units: 'mm',
   selectedLayerIndex: 4,
 })
@@ -191,11 +191,9 @@ const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
 
 ![Six-layer physical stackup with selected core](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
 
-The example uses Antmicro's native six-layer DDR5 Testbed, including all 180
-vias. Physical two-layer coverage uses the existing Joule Thief KiCad fixture
-with all 32 vias. The [source and extraction notes](./examples/assets/stackup-sources.md)
-record immutable CAD sources, hashes, schema validation, and the explicit
-native-stackup mapping used because the importer does not emit `pcb_stackup`.
+The tests and interactive example use small, illustrative Circuit JSON objects
+written directly against the existing schema. They require no native CAD files,
+converters, downloads, or generated board assets.
 
 ### Options
 
@@ -223,10 +221,9 @@ Without `pcb_stackup`, the view infers copper order from `num_layers` and places
 an unspecified dielectric between adjacent copper layers. It marks the result
 as inferred and shows unknown thicknesses as `—`, preserving only the nominal
 board thickness. It does not invent copper weights, solder mask, or core/prepreg
-construction. A control using the native DDR5 Testbed with its physical stackup
-record withheld demonstrates this mode while retaining its board and all 180 vias:
+construction. A six-layer example with its physical stackup record withheld demonstrates this mode:
 
-![DDR5 Testbed with physical stackup withheld](./tests/pcb-stackup/__snapshots__/ddr5-inferred.snap.svg)
+![Six-layer board with physical stackup withheld](./tests/pcb-stackup/__snapshots__/inferred-six-layer.snap.svg)
 
 The SVG has native hover tooltips and CSS highlighting scoped to its
 `pcb-stackup-svg` root class. Layer groups
@@ -244,8 +241,8 @@ inferred construction; viewers can surface that status in their board-info UI.
 
 Missing boards, duplicate stackups or copper layers, invalid layer thicknesses,
 unresolvable via spans, and invalid selections throw errors. Unrelated boards'
-stackups and vias are ignored. This renderer accepts Circuit JSON; Altium file
-import remains the responsibility of the caller.
+stackups and vias are ignored. Callers supply Circuit JSON with
+physical construction data when available.
 
 ## convertCircuitJsonToPcbSvg
 
