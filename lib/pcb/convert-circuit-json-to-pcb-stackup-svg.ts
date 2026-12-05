@@ -2,9 +2,16 @@ import type { AnyCircuitElement } from "circuit-json"
 import { CIRCUIT_TO_SVG_VERSION } from "lib/package-version"
 import type { SvgObject } from "lib/svg-object"
 import { stringifySvg } from "lib/utils/stringify-svg"
-import { formatNumber as n } from "lib/utils/svg-object-utils"
-import { prepareStackup } from "./stackup/prepare-stackup"
-
+import { formatNumber } from "lib/utils/svg-object-utils"
+import { createStackupDrawingObjects } from "./stackup/create-stackup-drawing-objects"
+import { inferStackupFromCircuitJson } from "./stackup/infer-stackup-from-circuit-json"
+import {
+  createSvgElement,
+  createSvgText,
+  createSvgRect,
+  createCopperProfile,
+  formatStackupThickness,
+} from "./stackup/create-stackup-svg-objects"
 export interface PcbStackupSvgOptions {
   /** Defaults to the first pcb_board in document order. */
   pcbBoardId?: string
@@ -20,147 +27,105 @@ export interface PcbStackupSvgOptions {
   /** Highlight any physical layer by its zero-based index, including dielectrics. */
   selectedLayerIndex?: number
   /** Highlight the span containing this via. All vias with that span are grouped. */
-  selectedViaId?: string
+  selectedPcbViaId?: string
+  /** Explicitly infer drawing layers from num_layers when pcb_stackup is absent. */
+  shouldInferStackup?: boolean
   includeVersion?: boolean
 }
-
-const el = (
-  name: string,
-  attributes: Record<string, string> = {},
-  children: SvgObject[] = [],
-): SvgObject => ({ name, type: "element", value: "", attributes, children })
-
-function text(value: string, x: number, y: number, attributes = {}): SvgObject {
-  return el("text", { x: n(x), y: n(y), ...attributes }, [
-    // Split CDATA terminators because svgson escapes one per text node.
-    ...value.split(/(?<=\]\]>)/).map((part) => ({
-      name: "",
-      type: "text",
-      value: part,
-      attributes: {},
-      children: [],
-    })),
-  ])
-}
-
-const rect = (
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  attributes = {},
-) =>
-  el("rect", {
-    x: n(x),
-    y: n(y),
-    width: n(width),
-    height: n(height),
-    ...attributes,
-  })
-
-// A schematic etched-copper profile, not imported trace positions or widths.
-function copperProfile(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  flip: boolean,
-): SvgObject {
-  const baseY = flip ? y + height : y
-  const tipY = flip ? y : y + height
-  const shoulderY = flip ? baseY - 2 : baseY + 2
-  const teeth = Array.from({ length: 7 }, (_, index) => {
-    const center = x + 34 + (index * (width - 68)) / 6
-    return `M${n(center - 10)} ${n(shoulderY)} L${n(center + 10)} ${n(shoulderY)} L${n(center + 16)} ${n(tipY)} L${n(center - 16)} ${n(tipY)} Z`
-  }).join(" ")
-  return el("g", {}, [
-    rect(x, flip ? baseY - 2 : baseY, width, 2, { fill: "#c6a668" }),
-    el("path", {
-      d: teeth,
-      fill: "#c6a668",
-      stroke: "#9e8753",
-      "stroke-width": "0.6",
-    }),
-  ])
-}
-
 /** Render an Altium-style physical cross-section and aligned layer table. */
 export function convertCircuitJsonToPcbStackupSvg(
   circuitJson: AnyCircuitElement[],
   options: PcbStackupSvgOptions = {},
 ): string {
-  const { board, layers, copper, inferred, stackupId, spans } = prepareStackup(
-    circuitJson,
-    options.pcbBoardId,
-  )
+  const shouldInferStackup = options.shouldInferStackup ?? false
+  const { pcbBoard, stackupLayers, copperLayers, pcb_stackup_id, viaSpans } =
+    shouldInferStackup
+      ? inferStackupFromCircuitJson(circuitJson, options.pcbBoardId)
+      : createStackupDrawingObjects(circuitJson, options.pcbBoardId)
   if (
     options.selectedLayerIndex !== undefined &&
     (!Number.isInteger(options.selectedLayerIndex) ||
       options.selectedLayerIndex < 0 ||
-      options.selectedLayerIndex >= layers.length)
+      options.selectedLayerIndex >= stackupLayers.length)
   )
     throw new Error("selectedLayerIndex is outside the stackup")
   if (
-    options.selectedViaId !== undefined &&
-    !spans.some((span) => span.ids.includes(options.selectedViaId!))
+    options.selectedPcbViaId !== undefined &&
+    !viaSpans.some((viaSpan) =>
+      viaSpan.pcb_via_ids.includes(options.selectedPcbViaId!),
+    )
   )
     throw new Error(
-      `PCB via '${options.selectedViaId}' not found on this board`,
+      `PCB via '${options.selectedPcbViaId}' not found on this board`,
     )
-
   const units = options.units ?? "mm"
   const backgroundColor = options.backgroundColor ?? "#e8e8ea"
-  const dimension = (mm: number | undefined) =>
-    mm === undefined || !Number.isFinite(mm)
-      ? "—"
-      : (units === "mil" ? mm / 0.0254 : mm).toFixed(units === "mil" ? 2 : 4)
-  const sectionWidth = Math.max(520, spans.length * 96 + 48)
-  const tableX = sectionWidth + 128
-  const nativeWidth = tableX + 660
-  const dielectricWeight = layers.reduce(
+  const crossSectionWidth = Math.max(520, viaSpans.length * 96 + 48)
+  const layerTableX = crossSectionWidth + 128
+  const diagramWidth = layerTableX + 660
+  const totalDielectricThicknessWeight = stackupLayers.reduce(
     (sum, layer) =>
       sum + (layer.layer_type === "dielectric" ? (layer.thickness ?? 1) : 0),
     0,
   )
   const firstRowY = 44
   let rowY = firstRowY
-  const rows = layers.map((layer) => {
+  const stackupLayerRows = stackupLayers.map((layer) => {
     // The cross-section and table share one vertical layout. Dielectrics
     // provide room to see the construction; thin layers remain readable.
     const height =
       layer.layer_type === "dielectric"
-        ? 72 + (480 * (layer.thickness ?? 1)) / dielectricWeight
+        ? 72 + (480 * (layer.thickness ?? 1)) / totalDielectricThicknessWeight
         : 24
-    const row = { layer, y: rowY, height }
-    rowY += row.height
-    return row
+    const stackupLayerRow = { layer, y: rowY, height }
+    rowY += stackupLayerRow.height
+    return stackupLayerRow
   })
-  const totalThickness = layers.every((layer) => layer.thickness !== undefined)
-    ? layers.reduce((sum, layer) => sum + layer.thickness!, 0)
+  const totalThickness = stackupLayers.every(
+    (layer) => layer.thickness !== undefined,
+  )
+    ? stackupLayers.reduce((sum, layer) => sum + layer.thickness!, 0)
     : undefined
-  const nativeHeight = rowY + (spans.length ? 72 : 52)
+  const diagramHeight = rowY + (viaSpans.length ? 72 : 52)
   const width =
     options.width ??
     (options.height === undefined
       ? 1200
-      : (options.height * nativeWidth) / nativeHeight)
-  const height = options.height ?? (width * nativeHeight) / nativeWidth
-  if (![width, height].every((value) => Number.isFinite(value) && value > 0))
+      : (options.height * diagramWidth) / diagramHeight)
+  const height = options.height ?? (width * diagramHeight) / diagramWidth
+  if (
+    ![width, height].every(
+      (dimensionPx) => Number.isFinite(dimensionPx) && dimensionPx > 0,
+    )
+  )
     throw new Error("Stackup SVG width and height must be positive and finite")
-
   const title = options.title ?? "PCB layer stackup"
   const children: SvgObject[] = [
-    el("title", {}, text(title, 0, 0).children),
-    el(
-      "desc",
-      {},
-      text(
-        `${copper.length} copper layers, top to bottom. ${inferred ? "Inferred construction; individual layer thicknesses are unknown." : "Physical construction from pcb_stackup."} Copper profiles are schematic. Via columns represent layer spans, not board positions. Thin layers are enlarged for readability.`,
-        0,
-        0,
-      ).children,
-    ),
-    rect(0, 0, nativeWidth, nativeHeight, { fill: backgroundColor }),
+    createSvgElement({
+      tagName: "title",
+      attributes: {},
+      children: createSvgText({
+        textContent: title,
+        x: 0,
+        y: 0,
+      }).children,
+    }),
+    createSvgElement({
+      tagName: "desc",
+      attributes: {},
+      children: createSvgText({
+        textContent: `${copperLayers.length} copper layers, top to bottom. ${shouldInferStackup ? "Inferred construction; individual layer thicknesses are unknown." : "Physical construction from pcb_stackup."} Copper profiles are schematic. Via columns represent layer spans, not board positions. Thin layers are enlarged for readability.`,
+        x: 0,
+        y: 0,
+      }).children,
+    }),
+    createSvgRect({
+      x: 0,
+      y: 0,
+      width: diagramWidth,
+      height: diagramHeight,
+      attributes: { fill: backgroundColor },
+    }),
   ]
   children.push(
     ...[
@@ -170,258 +135,413 @@ export function convertCircuitJsonToPcbStackupSvg(
       ["Material", 304],
       [`Thk (${units})`, 612],
     ].map(([label, offset]) =>
-      text(String(label), tableX + Number(offset), 24, {
-        "font-size": "14",
-        fill: "#77787b",
-        ...(offset === 612 ? { "text-anchor": "end" } : {}),
+      createSvgText({
+        textContent: String(label),
+        x: layerTableX + Number(offset),
+        y: 24,
+        attributes: {
+          "font-size": "14",
+          fill: "#77787b",
+          ...(offset === 612 ? { "text-anchor": "end" } : {}),
+        },
       }),
     ),
   )
-
-  let copperNumber = 0
-  let dielectricNumber = 0
-  rows.forEach((row, index) => {
-    const { layer, y, height: rowHeight } = row
-    const isCopper = layer.layer_type === "copper"
-    const isMask = layer.layer_type === "soldermask"
-    const name = isCopper
+  let copperLayerNumber = 0
+  let dielectricLayerNumber = 0
+  stackupLayerRows.forEach((stackupLayerRow, index) => {
+    const { layer, y, height: rowHeight } = stackupLayerRow
+    const isCopperLayer = layer.layer_type === "copper"
+    const isSoldermaskLayer = layer.layer_type === "soldermask"
+    const layerName = isCopperLayer
       ? layer.layer === "top"
         ? "Top"
         : layer.layer === "bottom"
           ? "Bottom"
           : layer.layer!.replace("inner", "Inner ")
-      : isMask
-        ? `${index === 0 ? "Top" : index === layers.length - 1 ? "Bottom" : "Inner"} mask`
-        : `Dielectric ${++dielectricNumber}`
-    const type = isCopper
+      : isSoldermaskLayer
+        ? `${index === 0 ? "Top" : index === stackupLayers.length - 1 ? "Bottom" : "Inner"} mask`
+        : `Dielectric ${++dielectricLayerNumber}`
+    const layerTypeLabel = isCopperLayer
       ? "Copper"
-      : isMask
+      : isSoldermaskLayer
         ? "Solder mask"
         : layer.dielectric_type === "core"
           ? "Core"
           : layer.dielectric_type === "prepreg"
             ? "Prepreg"
             : "Dielectric"
-    const material = isCopper ? "Cu" : (layer.material_name ?? "—")
-    const mid = y + rowHeight / 2
-    const fill = isCopper
+    const materialName = isCopperLayer ? "Cu" : (layer.material_name ?? "—")
+    const rowCenterY = y + rowHeight / 2
+    const fill = isCopperLayer
       ? "none"
-      : isMask
+      : isSoldermaskLayer
         ? "#2f714b"
         : layer.dielectric_type === "core"
           ? "#625f4e"
           : "#a89f80"
     const rowChildren = [
-      rect(tableX - 16, y + 1, 644, rowHeight - 2, {
-        class: "stackup-layer-row",
-        fill: isCopper ? "#d8d8db" : "none",
-        "pointer-events": "all",
+      createSvgRect({
+        x: layerTableX - 16,
+        y: y + 1,
+        width: 644,
+        height: rowHeight - 2,
+        attributes: {
+          class: "stackup-layer-row",
+          fill: isCopperLayer ? "#d8d8db" : "none",
+          "pointer-events": "all",
+        },
       }),
-      rect(48, y, sectionWidth, rowHeight, {
-        class: "stackup-layer-band",
-        fill,
-        stroke: isCopper ? "none" : isMask ? "#54794e" : "#565443",
-        "stroke-width": "0.6",
-        "pointer-events": "all",
+      createSvgRect({
+        x: 48,
+        y: y,
+        width: crossSectionWidth,
+        height: rowHeight,
+        attributes: {
+          class: "stackup-layer-band",
+          fill,
+          stroke: isCopperLayer
+            ? "none"
+            : isSoldermaskLayer
+              ? "#54794e"
+              : "#565443",
+          "stroke-width": "0.6",
+          "pointer-events": "all",
+        },
       }),
-      ...(isCopper
+      ...(isCopperLayer
         ? [
-            copperProfile(
-              48,
-              y,
-              sectionWidth,
-              rowHeight,
-              index > layers.length / 2,
-            ),
+            createCopperProfile({
+              x: 48,
+              y: y,
+              width: crossSectionWidth,
+              height: rowHeight,
+              isBottomFacing: index > stackupLayers.length / 2,
+            }),
           ]
         : []),
-      el("line", {
-        class: "stackup-layer-leader",
-        x1: n(48 + sectionWidth),
-        x2: n(tableX - 16),
-        y1: n(mid),
-        y2: n(mid),
-        stroke: "#a3a3a5",
-        "stroke-width": "0.7",
+      createSvgElement({
+        tagName: "line",
+        attributes: {
+          class: "stackup-layer-leader",
+          x1: formatNumber(48 + crossSectionWidth),
+          x2: formatNumber(layerTableX - 16),
+          y1: formatNumber(rowCenterY),
+          y2: formatNumber(rowCenterY),
+          stroke: "#a3a3a5",
+          "stroke-width": "0.7",
+        },
       }),
-      text(isCopper ? String(++copperNumber) : "—", tableX, mid + 4),
-      text(name, tableX + 42, mid + 4, {
-        "font-weight": "400",
+      createSvgText({
+        textContent: isCopperLayer ? String(++copperLayerNumber) : "—",
+        x: layerTableX,
+        y: rowCenterY + 4,
       }),
-      text(type, tableX + 170, mid + 4),
-      el(
-        "svg",
-        { x: n(tableX + 304), y: n(y), width: "190", height: n(rowHeight) },
-        [
-          el("title", {}, text(material, 0, 0).children),
-          text(material, 0, rowHeight / 2 + 4),
+      createSvgText({
+        textContent: layerName,
+        x: layerTableX + 42,
+        y: rowCenterY + 4,
+        attributes: {
+          "font-weight": "400",
+        },
+      }),
+      createSvgText({
+        textContent: layerTypeLabel,
+        x: layerTableX + 170,
+        y: rowCenterY + 4,
+      }),
+      createSvgElement({
+        tagName: "svg",
+        attributes: {
+          x: formatNumber(layerTableX + 304),
+          y: formatNumber(y),
+          width: "190",
+          height: formatNumber(rowHeight),
+        },
+        children: [
+          createSvgElement({
+            tagName: "title",
+            attributes: {},
+            children: createSvgText({
+              textContent: materialName,
+              x: 0,
+              y: 0,
+            }).children,
+          }),
+          createSvgText({
+            textContent: materialName,
+            x: 0,
+            y: rowHeight / 2 + 4,
+          }),
         ],
-      ),
-      text(dimension(layer.thickness), tableX + 612, mid + 4, {
-        "text-anchor": "end",
-        "font-variant-numeric": "tabular-nums",
       }),
-      el(
-        "g",
-        {
+      createSvgText({
+        textContent: formatStackupThickness({
+          thicknessMm: layer.thickness,
+          units,
+        }),
+        x: layerTableX + 612,
+        y: rowCenterY + 4,
+        attributes: {
+          "text-anchor": "end",
+          "font-variant-numeric": "tabular-nums",
+        },
+      }),
+      createSvgElement({
+        tagName: "g",
+        attributes: {
           class: "stackup-layer-highlight",
           fill: "none",
           opacity: options.selectedLayerIndex === index ? "1" : "0",
           "pointer-events": "none",
         },
-        [
-          rect(48, y, sectionWidth, rowHeight, {
-            stroke: "#597f9a",
-            "stroke-width": "1.2",
+        children: [
+          createSvgRect({
+            x: 48,
+            y: y,
+            width: crossSectionWidth,
+            height: rowHeight,
+            attributes: {
+              stroke: "#597f9a",
+              "stroke-width": "1.2",
+            },
           }),
-          rect(tableX - 16, y + 1, 644, rowHeight - 2, {
-            fill: "#597f9a",
-            "fill-opacity": "0.08",
+          createSvgRect({
+            x: layerTableX - 16,
+            y: y + 1,
+            width: 644,
+            height: rowHeight - 2,
+            attributes: {
+              fill: "#597f9a",
+              "fill-opacity": "0.08",
+            },
           }),
-          rect(tableX - 16, y + 1, 2, rowHeight - 2, { fill: "#597f9a" }),
+          createSvgRect({
+            x: layerTableX - 16,
+            y: y + 1,
+            width: 2,
+            height: rowHeight - 2,
+            attributes: { fill: "#597f9a" },
+          }),
         ],
-      ),
+      }),
     ]
     children.push(
-      el(
-        "g",
-        {
+      createSvgElement({
+        tagName: "g",
+        attributes: {
           class: "stackup-layer",
           "data-stackup-layer-index": String(index),
           "data-layer-type": layer.layer_type,
           ...(layer.layer ? { "data-layer": layer.layer } : {}),
           ...(layer.thickness === undefined
             ? {}
-            : { "data-thickness-mm": n(layer.thickness) }),
+            : { "data-thickness-mm": formatNumber(layer.thickness) }),
         },
-        [
-          el(
-            "title",
-            {},
-            text(
-              `${name} · ${type} · ${material} · ${dimension(layer.thickness)} ${units}${layer.relative_permittivity === undefined ? "" : ` · Dk ${layer.relative_permittivity}`}`,
-              0,
-              0,
-            ).children,
-          ),
+        children: [
+          createSvgElement({
+            tagName: "title",
+            attributes: {},
+            children: createSvgText({
+              textContent: `${layerName} · ${layerTypeLabel} · ${materialName} · ${formatStackupThickness(
+                {
+                  thicknessMm: layer.thickness,
+                  units,
+                },
+              )} ${units}${layer.relative_permittivity === undefined ? "" : ` · Dk ${layer.relative_permittivity}`}`,
+              x: 0,
+              y: 0,
+            }).children,
+          }),
           ...rowChildren,
         ],
-      ),
+      }),
     )
   })
   children.push(
-    el("line", {
-      x1: n(tableX - 16),
-      x2: n(tableX + 628),
-      y1: n(rowY + 8),
-      y2: n(rowY + 8),
-      stroke: "#c3c3c6",
+    createSvgElement({
+      tagName: "line",
+      attributes: {
+        x1: formatNumber(layerTableX - 16),
+        x2: formatNumber(layerTableX + 628),
+        y1: formatNumber(rowY + 8),
+        y2: formatNumber(rowY + 8),
+        stroke: "#c3c3c6",
+      },
     }),
-    text("Total", tableX + 304, rowY + 30, {
-      fill: "#77787b",
+    createSvgText({
+      textContent: "Total",
+      x: layerTableX + 304,
+      y: rowY + 30,
+      attributes: {
+        fill: "#77787b",
+      },
     }),
-    text(dimension(totalThickness), tableX + 612, rowY + 30, {
-      class: "stackup-total-thickness",
-      "text-anchor": "end",
-      "font-variant-numeric": "tabular-nums",
-      fill: "#77787b",
+    createSvgText({
+      textContent: formatStackupThickness({
+        thicknessMm: totalThickness,
+        units,
+      }),
+      x: layerTableX + 612,
+      y: rowY + 30,
+      attributes: {
+        class: "stackup-total-thickness",
+        "text-anchor": "end",
+        "font-variant-numeric": "tabular-nums",
+        fill: "#77787b",
+      },
     }),
   )
-  const copperRows = rows.filter((row) => row.layer.layer_type === "copper")
-  spans.forEach((span, index) => {
-    const first = copperRows[span.from]!
-    const last = copperRows[span.to]!
-    const y1 = first.y
-    const y2 = last.y + last.height
+  const copperLayerRows = stackupLayerRows.filter(
+    (stackupLayerRow) => stackupLayerRow.layer.layer_type === "copper",
+  )
+  viaSpans.forEach((viaSpan, index) => {
+    const viaTypeLabel = {
+      through: "Through",
+      blind: "Blind",
+      buried: "Buried",
+    }[viaSpan.viaType]
+    const firstCopperRow = copperLayerRows[viaSpan.fromCopperLayerIndex]!
+    const lastCopperRow = copperLayerRows[viaSpan.toCopperLayerIndex]!
+    const y1 = firstCopperRow.y
+    const y2 = lastCopperRow.y + lastCopperRow.height
     const x =
-      48 + 64 + (index * (sectionWidth - 128)) / Math.max(1, spans.length - 1)
-    const selected = span.ids.includes(options.selectedViaId ?? "")
+      48 +
+      64 +
+      (index * (crossSectionWidth - 128)) / Math.max(1, viaSpans.length - 1)
+    const isViaSpanSelected = viaSpan.pcb_via_ids.includes(
+      options.selectedPcbViaId ?? "",
+    )
     const viaChildren = [
-      el(
-        "title",
-        {},
-        text(
-          `${span.kind} vias: ${span.ids.length} · ${first.layer.layer} to ${last.layer.layer}`,
-          0,
-          0,
-        ).children,
-      ),
-      rect(x - 14, y1, 28, y2 - y1, {
-        fill: "#c6a668",
-        stroke: "#8e7a4d",
-        "stroke-width": "0.8",
+      createSvgElement({
+        tagName: "title",
+        attributes: {},
+        children: createSvgText({
+          textContent: `${viaTypeLabel} vias: ${viaSpan.pcb_via_ids.length} · ${firstCopperRow.layer.layer} to ${lastCopperRow.layer.layer}`,
+          x: 0,
+          y: 0,
+        }).children,
       }),
-      rect(x - 6, y1, 12, y2 - y1, {
-        fill: backgroundColor,
-        stroke: "#9e8753",
+      createSvgRect({
+        x: x - 14,
+        y: y1,
+        width: 28,
+        height: y2 - y1,
+        attributes: {
+          fill: "#c6a668",
+          stroke: "#8e7a4d",
+          "stroke-width": "0.8",
+        },
       }),
-      rect(x - 11, y1, 3, y2 - y1, { fill: "#e6d19f" }),
-      rect(x + 8, y1, 3, y2 - y1, { fill: "#dfc68f" }),
-      rect(x - 19, y1 - 4, 38, y2 - y1 + 8, {
-        class: "stackup-via-highlight",
-        fill: "none",
-        stroke: "#597f9a",
-        "stroke-width": "1.2",
-        opacity: selected ? "1" : "0",
+      createSvgRect({
+        x: x - 6,
+        y: y1,
+        width: 12,
+        height: y2 - y1,
+        attributes: {
+          fill: backgroundColor,
+          stroke: "#9e8753",
+        },
       }),
-      text(`${span.kind} ×${span.ids.length}`, x, rowY + 28, {
-        "text-anchor": "middle",
-        "font-size": "12",
+      createSvgRect({
+        x: x - 11,
+        y: y1,
+        width: 3,
+        height: y2 - y1,
+        attributes: { fill: "#e6d19f" },
       }),
-      text(`${span.from + 1}–${span.to + 1}`, x, rowY + 46, {
-        "text-anchor": "middle",
-        "font-size": "11",
-        fill: "#77787b",
+      createSvgRect({
+        x: x + 8,
+        y: y1,
+        width: 3,
+        height: y2 - y1,
+        attributes: { fill: "#dfc68f" },
+      }),
+      createSvgRect({
+        x: x - 19,
+        y: y1 - 4,
+        width: 38,
+        height: y2 - y1 + 8,
+        attributes: {
+          class: "stackup-via-highlight",
+          fill: "none",
+          stroke: "#597f9a",
+          "stroke-width": "1.2",
+          opacity: isViaSpanSelected ? "1" : "0",
+        },
+      }),
+      createSvgText({
+        textContent: `${viaTypeLabel} ×${viaSpan.pcb_via_ids.length}`,
+        x: x,
+        y: rowY + 28,
+        attributes: {
+          "text-anchor": "middle",
+          "font-size": "12",
+        },
+      }),
+      createSvgText({
+        textContent: `${viaSpan.fromCopperLayerIndex + 1}–${viaSpan.toCopperLayerIndex + 1}`,
+        x: x,
+        y: rowY + 46,
+        attributes: {
+          "text-anchor": "middle",
+          "font-size": "11",
+          fill: "#77787b",
+        },
       }),
     ]
     children.push(
-      el(
-        "g",
-        {
+      createSvgElement({
+        tagName: "g",
+        attributes: {
           class: "stackup-via-span",
-          "data-from-layer": first.layer.layer!,
-          "data-to-layer": last.layer.layer!,
-          "data-via-kind": span.kind.toLowerCase(),
-          "data-pcb-via-ids": JSON.stringify(span.ids),
+          "data-from-layer": firstCopperRow.layer.layer!,
+          "data-to-layer": lastCopperRow.layer.layer!,
+          "data-via-kind": viaSpan.viaType,
+          "data-pcb-via-ids": JSON.stringify(viaSpan.pcb_via_ids),
         },
-        viaChildren,
-      ),
+        children: viaChildren,
+      }),
     )
   })
   children.push(
-    el("style", {}, [
-      {
-        name: "",
-        type: "text",
-        value:
-          ".pcb-stackup-svg .stackup-layer:hover .stackup-layer-highlight,.pcb-stackup-svg .stackup-via-span:hover .stackup-via-highlight{opacity:1}",
-        attributes: {},
-        children: [],
-      },
-    ]),
+    createSvgElement({
+      tagName: "style",
+      attributes: {},
+      children: [
+        {
+          name: "",
+          type: "text",
+          value:
+            ".pcb-stackup-svg .stackup-layer:hover .stackup-layer-highlight,.pcb-stackup-svg .stackup-via-span:hover .stackup-via-highlight{opacity:1}",
+          attributes: {},
+          children: [],
+        },
+      ],
+    }),
   )
   return stringifySvg(
-    el(
-      "svg",
-      {
+    createSvgElement({
+      tagName: "svg",
+      attributes: {
         xmlns: "http://www.w3.org/2000/svg",
         class: "pcb-stackup-svg",
-        width: n(width),
-        height: n(height),
-        viewBox: `0 0 ${n(nativeWidth)} ${n(nativeHeight)}`,
+        width: formatNumber(width),
+        height: formatNumber(height),
+        viewBox: `0 0 ${formatNumber(diagramWidth)} ${formatNumber(diagramHeight)}`,
         role: "img",
         "aria-label": title,
         "font-family": "Arial, Helvetica, sans-serif",
         "font-size": "15",
         fill: "#35363a",
-        "data-pcb-board-id": board.pcb_board_id,
-        "data-stackup-inferred": String(inferred),
-        ...(stackupId ? { "data-pcb-stackup-id": stackupId } : {}),
+        "data-pcb-board-id": pcbBoard.pcb_board_id,
+        "data-stackup-inferred": String(shouldInferStackup),
+        ...(pcb_stackup_id ? { "data-pcb-stackup-id": pcb_stackup_id } : {}),
         ...(options.includeVersion
           ? { "data-circuit-to-svg-version": CIRCUIT_TO_SVG_VERSION }
           : {}),
       },
-      children,
-    ),
+      children: children,
+    }),
   )
 }

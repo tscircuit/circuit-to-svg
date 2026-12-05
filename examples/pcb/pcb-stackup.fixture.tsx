@@ -1,50 +1,55 @@
 import { useState } from "react"
-import type { AnyCircuitElement } from "circuit-json"
-import { convertCircuitJsonToPcbStackupSvg, getPcbStackupData } from "../../lib"
+import type {
+  AnyCircuitElement,
+  PcbBoard,
+  PcbStackup,
+  PcbVia,
+} from "circuit-json"
+import { convertCircuitJsonToPcbStackupSvg } from "../../lib"
 
 // Small illustrative Circuit JSON using the existing schema.
-const circuit: AnyCircuitElement[] = [
-  {
-    type: "pcb_board",
-    pcb_board_id: "board",
-    center: { x: 0, y: 0 },
-    width: 40,
-    height: 30,
-    num_layers: 4,
-    thickness: 1.6,
-    material: "fr4",
-  },
-  {
-    type: "pcb_stackup",
-    pcb_stackup_id: "stackup",
-    pcb_board_id: "board",
-    layers: [
-      { layer_type: "soldermask", thickness: 0.01 },
-      { layer_type: "copper", layer: "top", thickness: 0.035 },
-      {
-        layer_type: "dielectric",
-        dielectric_type: "prepreg",
-        material_name: "FR-4",
-        thickness: 0.2,
-      },
-      { layer_type: "copper", layer: "inner1", thickness: 0.035 },
-      {
-        layer_type: "dielectric",
-        dielectric_type: "core",
-        material_name: "FR-4",
-        thickness: 1.04,
-      },
-      { layer_type: "copper", layer: "inner2", thickness: 0.035 },
-      {
-        layer_type: "dielectric",
-        dielectric_type: "prepreg",
-        material_name: "FR-4",
-        thickness: 0.2,
-      },
-      { layer_type: "copper", layer: "bottom", thickness: 0.035 },
-      { layer_type: "soldermask", thickness: 0.01 },
-    ],
-  },
+const pcbBoard: PcbBoard = {
+  type: "pcb_board",
+  pcb_board_id: "board",
+  center: { x: 0, y: 0 },
+  width: 40,
+  height: 30,
+  num_layers: 4,
+  thickness: 1.6,
+  material: "fr4",
+}
+const pcbStackup: PcbStackup = {
+  type: "pcb_stackup",
+  pcb_stackup_id: "stackup",
+  pcb_board_id: "board",
+  layers: [
+    { layer_type: "soldermask", thickness: 0.01 },
+    { layer_type: "copper", layer: "top", thickness: 0.035 },
+    {
+      layer_type: "dielectric",
+      dielectric_type: "prepreg",
+      material_name: "FR-4",
+      thickness: 0.2,
+    },
+    { layer_type: "copper", layer: "inner1", thickness: 0.035 },
+    {
+      layer_type: "dielectric",
+      dielectric_type: "core",
+      material_name: "FR-4",
+      thickness: 1.04,
+    },
+    { layer_type: "copper", layer: "inner2", thickness: 0.035 },
+    {
+      layer_type: "dielectric",
+      dielectric_type: "prepreg",
+      material_name: "FR-4",
+      thickness: 0.2,
+    },
+    { layer_type: "copper", layer: "bottom", thickness: 0.035 },
+    { layer_type: "soldermask", thickness: 0.01 },
+  ],
+}
+const pcbVias: PcbVia[] = [
   {
     type: "pcb_via",
     pcb_via_id: "through",
@@ -73,24 +78,25 @@ const circuit: AnyCircuitElement[] = [
     layers: ["inner1", "inner2"],
   },
 ]
-const { board, layers, copper, spans } = getPcbStackupData(circuit)
-const viaIds = spans.flatMap((span) => span.ids)
-const viaCount = (kind: "Through" | "Blind" | "Buried") =>
-  spans
-    .filter((span) => span.kind === kind)
-    .reduce((sum, span) => sum + span.ids.length, 0)
+const circuitJson: AnyCircuitElement[] = [pcbBoard, pcbStackup, ...pcbVias]
+const copperLayerCount = pcbStackup.layers.filter(
+  (stackupLayer) => stackupLayer.layer_type === "copper",
+).length
+const dielectricLayerCount = pcbStackup.layers.filter(
+  (stackupLayer) => stackupLayer.layer_type === "dielectric",
+).length
 
 function StackupExample() {
   const [units, setUnits] = useState<"mm" | "mil">("mm")
   const [selectedLayerIndex, setSelectedLayerIndex] = useState<number>()
-  const [selectedViaId, setSelectedViaId] = useState<string>()
+  const [selectedPcbViaId, setSelectedPcbViaId] = useState<string>()
   const boardThickness =
-    units === "mil" ? board.thickness / 0.0254 : board.thickness
-  const svg = convertCircuitJsonToPcbStackupSvg(circuit, {
+    units === "mil" ? pcbBoard.thickness / 0.0254 : pcbBoard.thickness
+  const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
     title: "PCB layer stackup",
     units,
     selectedLayerIndex,
-    selectedViaId,
+    selectedPcbViaId,
   })
   return (
     <div className="stackup-viewer-example">
@@ -105,11 +111,9 @@ function StackupExample() {
       </style>
       <h2>PCB layer stackup</h2>
       <p>
-        {copper.length} copper layers ·{" "}
-        {layers.filter((layer) => layer.layer_type === "dielectric").length}{" "}
-        dielectrics · {boardThickness.toFixed(units === "mil" ? 2 : 4)} {units}{" "}
-        · {viaCount("Through")} through / {viaCount("Blind")} blind /{" "}
-        {viaCount("Buried")} buried vias
+        {copperLayerCount} copper layers · {dielectricLayerCount} dielectrics ·{" "}
+        {boardThickness.toFixed(units === "mil" ? 2 : 4)} {units} ·{" "}
+        {pcbVias.length} vias
       </p>
       <label>
         Units{" "}
@@ -134,20 +138,24 @@ function StackupExample() {
         <select
           value={selectedLayerIndex ?? ""}
           onChange={(e) => {
-            const value = (
+            const selectedLayerIndexText = (
               e.currentTarget as typeof e.currentTarget & { value: string }
             ).value
-            setSelectedLayerIndex(value === "" ? undefined : Number(value))
+            setSelectedLayerIndex(
+              selectedLayerIndexText === ""
+                ? undefined
+                : Number(selectedLayerIndexText),
+            )
           }}
         >
           <option value="">None</option>
-          {layers.map((layer, index) => (
+          {pcbStackup.layers.map((stackupLayer, index) => (
             <option key={index} value={index}>
               {index + 1}:{" "}
-              {layer.layer_type === "copper"
-                ? layer.layer
-                : layer.layer_type === "dielectric"
-                  ? (layer.dielectric_type ?? "dielectric")
+              {stackupLayer.layer_type === "copper"
+                ? stackupLayer.layer
+                : stackupLayer.layer_type === "dielectric"
+                  ? (stackupLayer.dielectric_type ?? "dielectric")
                   : "solder mask"}
             </option>
           ))}
@@ -156,18 +164,18 @@ function StackupExample() {
       <label>
         Via{" "}
         <select
-          value={selectedViaId ?? ""}
+          value={selectedPcbViaId ?? ""}
           onChange={(e) =>
-            setSelectedViaId(
+            setSelectedPcbViaId(
               (e.currentTarget as typeof e.currentTarget & { value: string })
                 .value || undefined,
             )
           }
         >
           <option value="">None</option>
-          {viaIds.map((viaId) => (
-            <option key={viaId} value={viaId}>
-              {viaId}
+          {pcbVias.map(({ pcb_via_id }) => (
+            <option key={pcb_via_id} value={pcb_via_id}>
+              {pcb_via_id}
             </option>
           ))}
         </select>
@@ -176,7 +184,7 @@ function StackupExample() {
         type="button"
         onClick={() => {
           setSelectedLayerIndex(undefined)
-          setSelectedViaId(undefined)
+          setSelectedPcbViaId(undefined)
         }}
       >
         Clear selection
@@ -186,22 +194,26 @@ function StackupExample() {
       <div
         className="pcb-stackup-example"
         onClick={(event) => {
-          const target = event.target as typeof event.target & {
+          const svgEventTarget = event.target as typeof event.target & {
             closest(
               selector: string,
             ): { getAttribute(name: string): string | null } | null
           }
-          if (typeof target.closest !== "function") return
-          const via = target.closest("[data-pcb-via-ids]")
-          const layer = target.closest("[data-stackup-layer-index]")
-          setSelectedViaId(
-            via
-              ? JSON.parse(via.getAttribute("data-pcb-via-ids")!)[0]
+          if (typeof svgEventTarget.closest !== "function") return
+          const viaSpanElement = svgEventTarget.closest("[data-pcb-via-ids]")
+          const stackupLayerElement = svgEventTarget.closest(
+            "[data-stackup-layer-index]",
+          )
+          setSelectedPcbViaId(
+            viaSpanElement
+              ? JSON.parse(viaSpanElement.getAttribute("data-pcb-via-ids")!)[0]
               : undefined,
           )
           setSelectedLayerIndex(
-            layer
-              ? Number(layer.getAttribute("data-stackup-layer-index"))
+            stackupLayerElement
+              ? Number(
+                  stackupLayerElement.getAttribute("data-stackup-layer-index"),
+                )
               : undefined,
           )
         }}

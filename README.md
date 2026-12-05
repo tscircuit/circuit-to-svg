@@ -175,9 +175,8 @@ independently of the nominal board thickness, and shows `—` if any layer thick
 is unknown.
 The SVG contains the diagram and table. The embedding viewer owns its heading,
 board-info panel, toolbar, pan/zoom, and selection state, as with the PCB SVG.
-`getPcbStackupData(circuitJson, pcbBoardId?)` returns the board, ordered physical
-layers, copper layers, inferred status, stackup ID, and grouped via spans used by
-the renderer. Use that data for the viewer's board-info panel and controls.
+Drawing helpers remain internal. The embedding viewer can read the original
+Circuit JSON records for its board summary and use SVG metadata for selection.
 
 ```typescript
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
@@ -206,7 +205,9 @@ converters, downloads, or generated board assets.
 - `units` – `"mm"` (default) or `"mil"` for all thickness labels.
 - `selectedLayerIndex` – highlight a zero-based physical layer index, including
   dielectric and solder mask layers.
-- `selectedViaId` – highlight the span containing this board's via.
+- `selectedPcbViaId` – highlight the span containing this board's via.
+- `shouldInferStackup` – explicitly infer drawing layers from `num_layers` when
+  `pcb_stackup` is absent. Defaults to `false`; a missing physical stackup throws.
 - `includeVersion` – include `data-circuit-to-svg-version` on the root SVG.
 
 Via columns group actual board-owned `pcb_via` records by drill span, with
@@ -217,11 +218,13 @@ Columns illustrate spans, not XY positions or drill diameters. Thin layers are
 enlarged; the diagram is not a dimensionally scaled manufacturing drawing.
 Etched copper profiles are schematic illustrations, not sampled trace positions.
 
-Without `pcb_stackup`, the view infers copper order from `num_layers` and places
-an unspecified dielectric between adjacent copper layers. It marks the result
-as inferred and shows unknown thicknesses as `—`, preserving only the nominal
-board thickness. It does not invent copper weights, solder mask, or core/prepreg
-construction. A six-layer example with its physical stackup record withheld demonstrates this mode:
+Physical rendering requires a `pcb_stackup` record. A caller can explicitly pass
+`shouldInferStackup: true` to infer copper ordering from `num_layers` and place
+an unspecified dielectric between adjacent copper layers. This separate
+inference path shows unknown thicknesses as `—` and does not invent copper
+weights, solder mask, or core/prepreg construction. Inference rejects boards
+that already provide a physical stackup. A six-layer example with its physical
+stackup record withheld demonstrates this opt-in mode:
 
 ![Six-layer board with physical stackup withheld](./tests/pcb-stackup/__snapshots__/inferred-six-layer.snap.svg)
 
