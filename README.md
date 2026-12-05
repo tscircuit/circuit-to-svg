@@ -171,6 +171,11 @@ Copper, core/prepreg dielectrics, and solder mask come from the selected board's
 The cross-section has continuous layer bands with leader lines to spaced table
 rows. The table's stackup total sums the physical layer thicknesses, independently
 of the nominal board thickness, and shows `—` if any layer thickness is unknown.
+The SVG contains the diagram and table. The embedding viewer owns its heading,
+board-info panel, toolbar, pan/zoom, and selection state, as with the PCB SVG.
+`getPcbStackupData(circuitJson, pcbBoardId?)` returns the board, ordered physical
+layers, copper layers, inferred status, stackup ID, and grouped via spans used by
+the renderer. Use that data for the viewer's board-info panel and controls.
 
 ```typescript
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
@@ -190,7 +195,8 @@ const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
 - `width` / `height` – output size in pixels; defaults to width `1200` and a
   content-derived height. Supplying one dimension preserves the aspect ratio;
   supplying both fits the diagram within those bounds.
-- `title` – heading and accessible SVG title.
+- `title` – accessible SVG title; the viewer renders its visible heading.
+- `backgroundColor` – canvas and drill-opening color; defaults to `"#f8fafc"`.
 - `units` – `"mm"` (default) or `"mil"` for all thickness labels.
 - `selectedLayerIndex` – highlight a zero-based physical layer index, including
   dielectric and solder mask layers.
@@ -213,12 +219,19 @@ with all 935 vias (541 through, 288 blind, 106 buried):
 
 ![Real AM3352 six-layer board](./tests/pcb-stackup/__snapshots__/am3352-six-layer.snap.svg)
 
-The standalone SVG has native hover tooltips and CSS highlighting. Layer groups
+The SVG has native hover tooltips and CSS highlighting scoped to its
+`pcb-stackup-svg` root class. Layer groups
 retain `data-stackup-layer-index`, `data-layer-type`, `data-layer` (copper), and
 `data-thickness-mm` (when known). Via groups retain `data-from-layer`,
 `data-to-layer`, `data-via-kind`, and JSON-encoded `data-pcb-via-ids`. An embedding
 viewer can use these attributes with the selection options; see the interactive
 [Cosmos example](./examples/pcb/pcb-stackup.fixture.tsx).
+Inline the returned SVG to receive layer/via events and place it inside the
+viewer's pan/zoom surface. Its `viewBox` remains in diagram coordinates when
+`width` and `height` change, so resizing does not change selection identifiers.
+An `<img>` embed displays the drawing but does not expose its layer/via DOM to
+the host viewer. Accessible descriptions and `data-stackup-inferred` identify
+inferred construction; viewers can surface that status in their board-info UI.
 
 Missing boards, duplicate stackups or copper layers, invalid layer thicknesses,
 unresolvable via spans, and invalid selections throw errors. Unrelated boards'

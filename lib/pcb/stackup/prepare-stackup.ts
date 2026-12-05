@@ -22,10 +22,20 @@ export interface ViaSpan {
   ids: string[]
 }
 
+export interface PcbStackupData {
+  board: PcbBoard
+  layers: StackupLayer[]
+  copper: StackupLayer[]
+  inferred: boolean
+  stackupId?: string
+  spans: ViaSpan[]
+}
+
+/** Resolve the same layer order and via spans used by the SVG for viewer UI. */
 export function prepareStackup(
   circuitJson: AnyCircuitElement[],
   pcbBoardId?: string,
-) {
+): PcbStackupData {
   const board = circuitJson.find(
     (element): element is PcbBoard =>
       element.type === "pcb_board" &&

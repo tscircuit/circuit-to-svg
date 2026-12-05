@@ -1,20 +1,22 @@
 import { useState } from "react"
-import type { AnyCircuitElement, PcbStackup, PcbVia } from "circuit-json"
-import { convertCircuitJsonToPcbStackupSvg } from "../../lib"
+import type { AnyCircuitElement } from "circuit-json"
+import { convertCircuitJsonToPcbStackupSvg, getPcbStackupData } from "../../lib"
 import circuitJson from "../assets/six-layer-stackup.json"
 
 const circuit = circuitJson as AnyCircuitElement[]
-const stackup = circuit.find(
-  (element): element is PcbStackup => element.type === "pcb_stackup",
-)!
-const vias = circuit.filter(
-  (element): element is PcbVia => element.type === "pcb_via",
-)
+const { board, layers, copper, spans } = getPcbStackupData(circuit)
+const viaIds = spans.flatMap((span) => span.ids)
+const viaCount = (kind: "Through" | "Blind" | "Buried") =>
+  spans
+    .filter((span) => span.kind === kind)
+    .reduce((sum, span) => sum + span.ids.length, 0)
 
 function StackupExample() {
   const [units, setUnits] = useState<"mm" | "mil">("mm")
   const [selectedLayerIndex, setSelectedLayerIndex] = useState<number>()
   const [selectedViaId, setSelectedViaId] = useState<string>()
+  const boardThickness =
+    units === "mil" ? board.thickness / 0.0254 : board.thickness
   const svg = convertCircuitJsonToPcbStackupSvg(
     circuitJson as AnyCircuitElement[],
     {
@@ -28,9 +30,17 @@ function StackupExample() {
     <div>
       <style>
         {
-          ".pcb-stackup-example > svg { display: block; width: 100%; height: auto; }"
+          ".pcb-stackup-example { height: 70vh; min-height: 320px; } .pcb-stackup-example > svg { display: block; width: 100%; height: 100%; }"
         }
       </style>
+      <h2>Six-layer controller · Layer stackup</h2>
+      <p>
+        {copper.length} copper layers ·{" "}
+        {layers.filter((layer) => layer.layer_type === "dielectric").length}{" "}
+        dielectrics · {boardThickness.toFixed(units === "mil" ? 2 : 4)} {units}{" "}
+        · {viaCount("Through")} through / {viaCount("Blind")} blind /{" "}
+        {viaCount("Buried")} buried vias
+      </p>
       <label>
         Units{" "}
         <select
@@ -61,7 +71,7 @@ function StackupExample() {
           }}
         >
           <option value="">None</option>
-          {stackup.layers.map((layer, index) => (
+          {layers.map((layer, index) => (
             <option key={index} value={index}>
               {index + 1}:{" "}
               {layer.layer_type === "copper"
@@ -85,9 +95,9 @@ function StackupExample() {
           }
         >
           <option value="">None</option>
-          {vias.map((via) => (
-            <option key={via.pcb_via_id} value={via.pcb_via_id}>
-              {via.pcb_via_id}
+          {viaIds.map((viaId) => (
+            <option key={viaId} value={viaId}>
+              {viaId}
             </option>
           ))}
         </select>

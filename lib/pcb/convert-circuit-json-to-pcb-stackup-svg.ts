@@ -11,7 +11,10 @@ export interface PcbStackupSvgOptions {
   /** Output pixels; preserve the diagram's aspect ratio when supplying one. */
   width?: number
   height?: number
+  /** Accessible SVG title. The embedding viewer renders its own heading. */
   title?: string
+  /** Canvas background and drill openings. Defaults to #f8fafc. */
+  backgroundColor?: string
   /** Thickness labels, including board thickness. Defaults to mm. */
   units?: "mm" | "mil"
   /** Highlight any physical layer by its zero-based index, including dielectrics. */
@@ -80,6 +83,7 @@ export function convertCircuitJsonToPcbStackupSvg(
     )
 
   const units = options.units ?? "mm"
+  const backgroundColor = options.backgroundColor ?? "#f8fafc"
   const dimension = (mm: number | undefined) =>
     mm === undefined || !Number.isFinite(mm)
       ? "—"
@@ -92,7 +96,8 @@ export function convertCircuitJsonToPcbStackupSvg(
       ? Math.max(52, (layer.thickness ?? 0.24) * 250)
       : 32,
   )
-  let rowY = 218
+  const firstRowY = 44
+  let rowY = firstRowY
   const rows = layers.map((layer, index) => {
     const row = { layer, y: rowY, height: rowHeights[index]! }
     rowY += row.height
@@ -106,7 +111,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         : height,
   )
   const sectionHeight = bandHeights.reduce((sum, height) => sum + height, 0)
-  let bandY = 218 + (rowY - 218 - sectionHeight) / 2
+  let bandY = firstRowY + (rowY - firstRowY - sectionHeight) / 2
   const bands = rows.map((row, index) => {
     const band = { ...row, sectionY: bandY, sectionHeight: bandHeights[index]! }
     bandY += band.sectionHeight
@@ -115,7 +120,7 @@ export function convertCircuitJsonToPcbStackupSvg(
   const totalThickness = layers.every((layer) => layer.thickness !== undefined)
     ? layers.reduce((sum, layer) => sum + layer.thickness!, 0)
     : undefined
-  const nativeHeight = rowY + 108
+  const nativeHeight = rowY + (spans.length ? 72 : 52)
   const width =
     options.width ??
     (options.height === undefined
@@ -137,48 +142,10 @@ export function convertCircuitJsonToPcbStackupSvg(
         0,
       ).children,
     ),
-    rect(0, 0, nativeWidth, nativeHeight, { fill: "#f8fafc" }),
-    text(title, 32, 42, { "font-size": "24", "font-weight": "600" }),
-    text(
-      inferred
-        ? "Top to bottom · Inferred layer order · Fabrication thicknesses unavailable"
-        : "Top to bottom · Physical stackup · Thin layers enlarged for readability",
-      32,
-      69,
-      { fill: "#64748b", "font-size": "13" },
-    ),
+    rect(0, 0, nativeWidth, nativeHeight, { fill: backgroundColor }),
   ]
-  const stats = [
-    ["COPPER LAYERS", String(copper.length)],
-    [
-      "DIELECTRICS",
-      String(
-        layers.filter((layer) => layer.layer_type === "dielectric").length,
-      ),
-    ],
-    ["BOARD THICKNESS", `${dimension(board.thickness)} ${units}`],
-    ...(["Through", "Blind", "Buried"] as const).map((kind) => [
-      `${kind.toUpperCase()} VIAS`,
-      String(
-        spans
-          .filter((span) => span.kind === kind)
-          .reduce((sum, span) => sum + span.ids.length, 0),
-      ),
-    ]),
-  ]
-  const statWidth = (nativeWidth - 64) / stats.length
   children.push(
-    rect(32, 92, nativeWidth - 64, 76, { fill: "#e9eef5", rx: "8" }),
-  )
-  stats.forEach(([label, value], index) => {
-    const x = 48 + index * statWidth
-    children.push(
-      text(label!, x, 115, { "font-size": "10", fill: "#64748b" }),
-      text(value!, x, 146, { "font-size": "21", "font-weight": "600" }),
-    )
-  })
-  children.push(
-    text("LAYER CROSS-SECTION", 48, 198, {
+    text("LAYER CROSS-SECTION", 48, 24, {
       "font-size": "11",
       fill: "#64748b",
     }),
@@ -189,7 +156,7 @@ export function convertCircuitJsonToPcbStackupSvg(
       ["MATERIAL", 304],
       [`THICKNESS (${units})`, 612],
     ].map(([label, offset]) =>
-      text(String(label), tableX + Number(offset), 198, {
+      text(String(label), tableX + Number(offset), 24, {
         "font-size": "11",
         fill: "#64748b",
         ...(offset === 612 ? { "text-anchor": "end" } : {}),
@@ -348,7 +315,10 @@ export function convertCircuitJsonToPcbStackupSvg(
         stroke: "#a9702e",
         "stroke-width": "1",
       }),
-      rect(x - 6, y1, 12, y2 - y1, { fill: "#f8fafc", stroke: "#a9702e" }),
+      rect(x - 6, y1, 12, y2 - y1, {
+        fill: backgroundColor,
+        stroke: "#a9702e",
+      }),
       rect(x - 19, y1 - 4, 38, y2 - y1 + 8, {
         class: "stackup-via-highlight",
         fill: "none",
@@ -380,26 +350,13 @@ export function convertCircuitJsonToPcbStackupSvg(
       ),
     )
   })
-  if (!spans.length)
-    children.push(
-      text("No vias on this board", 48, rowY + 28, {
-        fill: "#64748b",
-        "font-size": "12",
-      }),
-    )
   children.push(
-    text(
-      "Via columns show layer spans, not physical board positions. Dimensions are not to scale.",
-      32,
-      nativeHeight - 24,
-      { fill: "#64748b", "font-size": "12" },
-    ),
     el("style", {}, [
       {
         name: "",
         type: "text",
         value:
-          ".stackup-layer:hover .stackup-layer-highlight,.stackup-via-span:hover .stackup-via-highlight{opacity:1}",
+          ".pcb-stackup-svg .stackup-layer:hover .stackup-layer-highlight,.pcb-stackup-svg .stackup-via-span:hover .stackup-via-highlight{opacity:1}",
         attributes: {},
         children: [],
       },
@@ -410,6 +367,7 @@ export function convertCircuitJsonToPcbStackupSvg(
       "svg",
       {
         xmlns: "http://www.w3.org/2000/svg",
+        class: "pcb-stackup-svg",
         width: n(width),
         height: n(height),
         viewBox: `0 0 ${n(nativeWidth)} ${n(nativeHeight)}`,

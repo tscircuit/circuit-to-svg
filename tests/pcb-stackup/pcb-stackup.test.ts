@@ -5,7 +5,7 @@ import type { AnyCircuitElement, PcbBoard, PcbStackup } from "circuit-json"
 import { parseSync } from "svgson"
 import example from "../../examples/assets/six-layer-stackup.json"
 import { convertCircuitJsonToPcbStackupSvg } from "../../lib"
-import { prepareStackup } from "../../lib/pcb/stackup/prepare-stackup"
+import { getPcbStackupData as prepareStackup } from "../../lib"
 
 const circuit = example as AnyCircuitElement[]
 const board = circuit[0] as PcbBoard
@@ -114,7 +114,7 @@ test("imperial units and selected buried via", async () => {
   })
   await expect(svg).toMatchSvgSnapshot(import.meta.path, "imperial-buried-via")
   expect(svg).toContain("THICKNESS (mil)")
-  expect(svg).toContain("62.99 mil")
+  expect(svg).toContain("63.78")
   expect(svg).toContain("17.91")
 })
 
@@ -147,7 +147,9 @@ test("real six-layer AM3352 board with inferred construction and actual via span
     title: "AM3352 · Six-layer board stackup",
   })
   await expect(svg).toMatchSvgSnapshot(import.meta.path, "am3352-six-layer")
-  expect(svg).toContain("Fabrication thicknesses unavailable")
+  expect(svg).toContain(
+    "Inferred construction; individual layer thicknesses are unknown.",
+  )
   expect(svg).not.toContain("data-thickness-mm")
 })
 
@@ -232,7 +234,7 @@ test("drill bounds override connected layers; reversed legacy endpoints are norm
   ])
 })
 
-test("output dimensions preserve aspect ratio and explicit bounds", () => {
+test("output dimensions preserve aspect ratio and fit a viewer viewport", async () => {
   const render = (options = {}) =>
     parseSync(convertCircuitJsonToPcbStackupSvg(circuit, options)).attributes
   const normal = render()
@@ -246,6 +248,29 @@ test("output dimensions preserve aspect ratio and explicit bounds", () => {
     width: "1000",
     height: "800",
   })
+  const embeddedSvg = convertCircuitJsonToPcbStackupSvg(circuit, {
+    width: 960,
+    height: 480,
+    backgroundColor: "#ffffff",
+    selectedViaId: "via_3",
+  })
+  await expect(embeddedSvg).toMatchSvgSnapshot(
+    import.meta.path,
+    "viewer-viewport",
+  )
+  const root = parseSync(embeddedSvg)
+  expect(root.attributes).toMatchObject({
+    class: "pcb-stackup-svg",
+    width: "960",
+    height: "480",
+  })
+  expect(root.attributes.viewBox).toBe(normal.viewBox)
+  expect(
+    root.children.find((node) => node.name === "rect")!.attributes.fill,
+  ).toBe("#ffffff")
+  expect(
+    root.children.some((node) => node.children[0]?.value === "COPPER LAYERS"),
+  ).toBe(false)
   for (const width of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
     expect(() => render({ width })).toThrow("positive and finite")
 })
