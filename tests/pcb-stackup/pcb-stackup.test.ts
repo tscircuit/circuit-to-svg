@@ -1,30 +1,60 @@
 import { expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
-import { gunzipSync } from "node:zlib"
-import type { AnyCircuitElement, PcbBoard, PcbStackup } from "circuit-json"
+import { createHash } from "node:crypto"
+import {
+  type AnyCircuitElement,
+  type PcbBoard,
+  type PcbStackup,
+  any_circuit_element,
+} from "circuit-json"
 import { parseSync } from "svgson"
-import example from "../../examples/assets/six-layer-stackup.json"
+import nativeSixLayer from "../../examples/assets/ddr5-testbed-stackup.json"
+import sixLayerProvenance from "../../examples/assets/ddr5-testbed-stackup.provenance.json"
+import nativeTwoLayer from "../../examples/assets/joule-thief-stackup.json"
+import twoLayerProvenance from "../../examples/assets/joule-thief-stackup.provenance.json"
 import { convertCircuitJsonToPcbStackupSvg } from "../../lib"
 import { getPcbStackupData as prepareStackup } from "../../lib"
+import example from "../fixtures/synthetic-six-layer-stackup.json"
 
 const circuit = example as AnyCircuitElement[]
 const board = circuit[0] as PcbBoard
+const physicalCircuit = nativeSixLayer as AnyCircuitElement[]
+const physicalViaId = prepareStackup(physicalCircuit).spans[0]!.ids[0]!
 
-test("six-layer physical stack with selected dielectric", async () => {
-  const original = structuredClone(circuit)
-  const svg = convertCircuitJsonToPcbStackupSvg(circuit, {
-    title: "Six-layer controller · Layer stackup",
+test("schema-valid source-pinned fixtures preserve every supplied property", () => {
+  for (const [fixture, provenance] of [
+    [nativeSixLayer, sixLayerProvenance],
+    [nativeTwoLayer, twoLayerProvenance],
+  ] as const) {
+    expect(
+      createHash("sha256").update(JSON.stringify(fixture)).digest("hex"),
+    ).toBe(provenance.fixtureSha256)
+    expect(
+      fixture.filter((element) => element.type === "pcb_via"),
+    ).toHaveLength(provenance.nativeViaCount)
+    // Native material data is per dielectric, not a board-wide schema default.
+    expect(
+      fixture.find((element) => element.type === "pcb_board"),
+    ).not.toHaveProperty("material")
+    for (const element of fixture)
+      expect(any_circuit_element.parse(element)).toMatchObject(element)
+  }
+  // Hand-authored cases below exercise validation and compatibility only.
+  for (const element of example)
+    expect(any_circuit_element.parse(element)).toMatchObject(element)
+})
+
+test("native DDR5 Testbed six-layer physical stack with selected dielectric", async () => {
+  const original = structuredClone(physicalCircuit)
+  const svg = convertCircuitJsonToPcbStackupSvg(physicalCircuit, {
+    title: "Antmicro DDR5 Testbed · Layer stackup",
     selectedLayerIndex: 4,
     includeVersion: true,
   })
   await expect(svg).toMatchSvgSnapshot(import.meta.path, "physical-six-layer")
-  expect(circuit).toEqual(original)
-  const prepared = prepareStackup(circuit)
+  expect(physicalCircuit).toEqual(original)
+  const prepared = prepareStackup(physicalCircuit)
   expect(prepared.spans.map(({ kind, ids }) => [kind, ids.length])).toEqual([
-    ["Through", 2],
-    ["Blind", 1],
-    ["Buried", 1],
-    ["Blind", 1],
+    ["Through", 180],
   ])
   expect(parseSync(svg).attributes["data-stackup-inferred"]).toBe("false")
   const bands = parseSync(svg)
@@ -57,32 +87,23 @@ test("six-layer physical stack with selected dielectric", async () => {
   )
 })
 
-test("Altium two-layer reference with continuous construction and total thickness", async () => {
-  const reference: AnyCircuitElement[] = [
-    { ...board, num_layers: 2, thickness: 0.4104 },
+test("native Joule Thief two-layer construction and total thickness", async () => {
+  const svg = convertCircuitJsonToPcbStackupSvg(
+    nativeTwoLayer as AnyCircuitElement[],
     {
-      type: "pcb_stackup",
-      pcb_stackup_id: "two_layer_reference",
-      pcb_board_id: board.pcb_board_id,
-      layers: [
-        { layer_type: "soldermask", thickness: 0.0102 },
-        { layer_type: "copper", layer: "top", thickness: 0.035 },
-        { layer_type: "dielectric", thickness: 0.32, material_name: "FR-4" },
-        { layer_type: "copper", layer: "bottom", thickness: 0.035 },
-        { layer_type: "soldermask", thickness: 0.0102 },
-      ],
+      title: "Joule Thief R1 · Layer stackup",
     },
-  ]
-  const svg = convertCircuitJsonToPcbStackupSvg(reference, {
-    title: "Two-layer board · Layer stackup",
-  })
-  await expect(svg).toMatchSvgSnapshot(import.meta.path, "altium-two-layer")
+  )
+  await expect(svg).toMatchSvgSnapshot(
+    import.meta.path,
+    "joule-thief-two-layer",
+  )
   const root = parseSync(svg)
   expect(
     root.children.find(
       (node) => node.attributes.class === "stackup-total-thickness",
     )!.children[0]?.value,
-  ).toBe("0.4104")
+  ).toBe("1.6000")
   for (const group of root.children.filter(
     (node) => node.attributes.class === "stackup-layer",
   )) {
@@ -106,25 +127,21 @@ test("Altium two-layer reference with continuous construction and total thicknes
   }
 })
 
-test("imperial units and selected buried via", async () => {
-  const svg = convertCircuitJsonToPcbStackupSvg(circuit, {
+test("native DDR5 Testbed in imperial units with selected through vias", async () => {
+  const svg = convertCircuitJsonToPcbStackupSvg(physicalCircuit, {
     units: "mil",
-    selectedViaId: "via_3",
-    title: "Six-layer controller · Buried via",
+    selectedViaId: physicalViaId,
+    title: "Antmicro DDR5 Testbed · Through vias",
   })
-  await expect(svg).toMatchSvgSnapshot(import.meta.path, "imperial-buried-via")
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "imperial-through-via")
   expect(svg).toContain("THICKNESS (mil)")
-  expect(svg).toContain("63.78")
-  expect(svg).toContain("17.91")
+  expect(svg).toContain("49.53")
+  expect(svg).toContain("15.75")
 })
 
-test("real six-layer AM3352 board with inferred construction and actual via spans", async () => {
-  const actual: AnyCircuitElement[] = JSON.parse(
-    gunzipSync(
-      readFileSync(
-        new URL("../assets/am3352-six-layer.circuit.json.gz", import.meta.url),
-      ),
-    ).toString(),
+test("native DDR5 Testbed control with physical construction withheld", async () => {
+  const actual = physicalCircuit.filter(
+    (element) => element.type !== "pcb_stackup",
   )
   const prepared = prepareStackup(actual)
   const count = (kind: string) =>
@@ -140,23 +157,28 @@ test("real six-layer AM3352 board with inferred construction and actual via span
     "inner4",
     "bottom",
   ])
-  expect(count("Through")).toBe(541)
-  expect(count("Blind")).toBe(288)
-  expect(count("Buried")).toBe(106)
+  expect(count("Through")).toBe(180)
+  expect(count("Blind")).toBe(0)
+  expect(count("Buried")).toBe(0)
   const svg = convertCircuitJsonToPcbStackupSvg(actual, {
-    title: "AM3352 · Six-layer board stackup",
+    title: "Antmicro DDR5 Testbed · Inferred layer order",
   })
-  await expect(svg).toMatchSvgSnapshot(import.meta.path, "am3352-six-layer")
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "ddr5-inferred")
   expect(svg).toContain(
     "Inferred construction; individual layer thicknesses are unknown.",
   )
   expect(svg).not.toContain("data-thickness-mm")
 })
 
-test("two-layer board without fabrication data or vias", async () => {
-  const svg = convertCircuitJsonToPcbStackupSvg([{ ...board, num_layers: 2 }], {
-    width: 900,
-  })
+test("Joule Thief control with fabrication record withheld", async () => {
+  const svg = convertCircuitJsonToPcbStackupSvg(
+    (nativeTwoLayer as AnyCircuitElement[]).filter(
+      (element) => element.type !== "pcb_stackup",
+    ),
+    {
+      width: 900,
+    },
+  )
   await expect(svg).toMatchSvgSnapshot(import.meta.path, "two-layer-inferred")
   expect(
     parseSync(svg).children.find(
@@ -236,7 +258,8 @@ test("drill bounds override connected layers; reversed legacy endpoints are norm
 
 test("output dimensions preserve aspect ratio and fit a viewer viewport", async () => {
   const render = (options = {}) =>
-    parseSync(convertCircuitJsonToPcbStackupSvg(circuit, options)).attributes
+    parseSync(convertCircuitJsonToPcbStackupSvg(physicalCircuit, options))
+      .attributes
   const normal = render()
   const wide = render({ width: 2400 })
   expect(Number(wide.height)).toBeCloseTo(Number(normal.height) * 2, 4)
@@ -248,11 +271,11 @@ test("output dimensions preserve aspect ratio and fit a viewer viewport", async 
     width: "1000",
     height: "800",
   })
-  const embeddedSvg = convertCircuitJsonToPcbStackupSvg(circuit, {
+  const embeddedSvg = convertCircuitJsonToPcbStackupSvg(physicalCircuit, {
     width: 960,
     height: 480,
     backgroundColor: "#ffffff",
-    selectedViaId: "via_3",
+    selectedViaId: physicalViaId,
   })
   await expect(embeddedSvg).toMatchSvgSnapshot(
     import.meta.path,

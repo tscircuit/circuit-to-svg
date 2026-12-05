@@ -1,0 +1,13 @@
+{
+  "name": "ddr5-testbed",
+  "title": "Antmicro DDR5 Testbed",
+  "url": "https://raw.githubusercontent.com/antmicro/ddr5-testbed/5db9286b45b5ad9b44f2d82230609038476f95b9/ddr5-testbed.kicad_pcb",
+  "sha256": "8cfcf156d523abab998d94b9595d539aaae31baa403f0925d38024add8a64610",
+  "converter": "kicad-to-circuit-json@0.0.154",
+  "parser": "kicadts@0.0.53",
+  "schema": "circuit-json@0.0.565",
+  "projection": "Imported board dimensions and all native vias; physical layers mapped from native setup/stackup. No component, trace, or net records.",
+  "fixtureSha256": "76e24905c1a2c0b8e0b7c435cc5b243ef95f9e01e317ec0009161023fbf2fd7f",
+  "nativeViaCount": 180,
+  "copperLayerCount": 6
+}

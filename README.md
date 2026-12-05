@@ -181,13 +181,19 @@ the renderer. Use that data for the viewer's board-info panel and controls.
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
 
 const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
-  title: 'Six-layer controller · Layer stackup',
+  title: 'Antmicro DDR5 Testbed · Layer stackup',
   units: 'mm',
   selectedLayerIndex: 4,
 })
 ```
 
 ![Six-layer physical stackup with selected core](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
+
+The example uses Antmicro's native six-layer DDR5 Testbed, including all 180
+vias. Physical two-layer coverage uses the existing Joule Thief KiCad fixture
+with all 32 vias. The [source and extraction notes](./examples/assets/stackup-sources.md)
+record immutable CAD sources, hashes, schema validation, and the explicit
+native-stackup mapping used because the importer does not emit `pcb_stackup`.
 
 ### Options
 
@@ -214,10 +220,10 @@ Without `pcb_stackup`, the view infers copper order from `num_layers` and places
 an unspecified dielectric between adjacent copper layers. It marks the result
 as inferred and shows unknown thicknesses as `—`, preserving only the nominal
 board thickness. It does not invent copper weights, solder mask, or core/prepreg
-construction. The existing real six-layer AM3352 fixture demonstrates this mode
-with all 935 vias (541 through, 288 blind, 106 buried):
+construction. A control using the native DDR5 Testbed with its physical stackup
+record withheld demonstrates this mode while retaining its board and all 180 vias:
 
-![Real AM3352 six-layer board](./tests/pcb-stackup/__snapshots__/am3352-six-layer.snap.svg)
+![DDR5 Testbed with physical stackup withheld](./tests/pcb-stackup/__snapshots__/ddr5-inferred.snap.svg)
 
 The SVG has native hover tooltips and CSS highlighting scoped to its
 `pcb-stackup-svg` root class. Layer groups

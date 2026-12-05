@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { AnyCircuitElement } from "circuit-json"
 import { convertCircuitJsonToPcbStackupSvg, getPcbStackupData } from "../../lib"
-import circuitJson from "../assets/six-layer-stackup.json"
+import circuitJson from "../assets/ddr5-testbed-stackup.json"
 
 const circuit = circuitJson as AnyCircuitElement[]
 const { board, layers, copper, spans } = getPcbStackupData(circuit)
@@ -20,7 +20,7 @@ function StackupExample() {
   const svg = convertCircuitJsonToPcbStackupSvg(
     circuitJson as AnyCircuitElement[],
     {
-      title: "Six-layer controller · Layer stackup",
+      title: "Antmicro DDR5 Testbed · Layer stackup",
       units,
       selectedLayerIndex,
       selectedViaId,
@@ -33,7 +33,7 @@ function StackupExample() {
           ".pcb-stackup-example { height: 70vh; min-height: 320px; } .pcb-stackup-example > svg { display: block; width: 100%; height: 100%; }"
         }
       </style>
-      <h2>Six-layer controller · Layer stackup</h2>
+      <h2>Antmicro DDR5 Testbed · Layer stackup</h2>
       <p>
         {copper.length} copper layers ·{" "}
         {layers.filter((layer) => layer.layer_type === "dielectric").length}{" "}

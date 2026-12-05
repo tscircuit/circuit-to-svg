@@ -1,18 +1,23 @@
 import {
   type AnyCircuitElement,
   type PcbBoard,
+  type PcbCopperStackupLayer,
+  type PcbDielectricStackupLayer,
+  type PcbStackupLayer,
   type PcbVia,
+  layer_ref,
   pcb_stackup,
 } from "circuit-json"
 import { createBoardOwnerMap } from "../create-board-owner-map"
 
+/** Viewer model of schema fields; inferred rows may have unknown thickness. */
 export interface StackupLayer {
-  layer_type: "copper" | "dielectric" | "soldermask"
-  layer?: string
-  thickness?: number
-  dielectric_type?: "core" | "prepreg"
-  material_name?: string
-  relative_permittivity?: number
+  layer_type: PcbStackupLayer["layer_type"]
+  layer?: PcbCopperStackupLayer["layer"]
+  thickness?: PcbStackupLayer["thickness"]
+  dielectric_type?: PcbDielectricStackupLayer["dielectric_type"]
+  material_name?: PcbDielectricStackupLayer["material_name"]
+  relative_permittivity?: PcbDielectricStackupLayer["relative_permittivity"]
 }
 
 export interface ViaSpan {
@@ -70,8 +75,16 @@ export function prepareStackup(
     const count = board.num_layers ?? 2
     if (!Number.isInteger(count) || count < 1)
       throw new Error("PCB num_layers must be a positive integer")
-    const names = Array.from({ length: count }, (_, index) =>
-      index === 0 ? "top" : index === count - 1 ? "bottom" : `inner${index}`,
+    const names = Array.from(
+      { length: count },
+      (_, index): PcbCopperStackupLayer["layer"] =>
+        layer_ref.parse(
+          index === 0
+            ? "top"
+            : index === count - 1
+              ? "bottom"
+              : `inner${index}`,
+        ),
     )
     layers = names.flatMap((layer, index): StackupLayer[] => [
       ...(index === 0
