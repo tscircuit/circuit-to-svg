@@ -35,8 +35,8 @@ function StackupExample() {
           .stackup-viewer-example p { font-size: 12px; color: #77787b; margin: 8px 0 18px; }
           .stackup-viewer-example label, .stackup-viewer-example button { font-size: 12px; }
           .stackup-viewer-example select, .stackup-viewer-example button { font: inherit; border: 1px solid #c5c5c8; border-radius: 3px; background: white; padding: 4px 8px; }
-          .pcb-stackup-example { height: 70vh; min-height: 320px; margin-top: 14px; background: #e8e8ea; }
-          .pcb-stackup-example > svg { display: block; width: 100%; height: 100%; }`
+          .pcb-stackup-example { height: 70vh; min-height: 320px; overflow: auto; margin-top: 14px; background: #e8e8ea; }
+          .pcb-stackup-example > svg { display: block; width: 100%; min-width: 960px; height: auto; }`
         }
       </style>
       <h2>Antmicro DDR5 Testbed · Layer stackup</h2>

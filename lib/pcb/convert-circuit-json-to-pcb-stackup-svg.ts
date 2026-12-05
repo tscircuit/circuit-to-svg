@@ -122,45 +122,18 @@ export function convertCircuitJsonToPcbStackupSvg(
       sum + (layer.layer_type === "dielectric" ? (layer.thickness ?? 1) : 0),
     0,
   )
-  const rowHeights = layers.map((layer) =>
-    layer.layer_type === "dielectric"
-      ? 32 + (140 * (layer.thickness ?? 1)) / dielectricWeight
-      : 24,
-  )
   const firstRowY = 44
   let rowY = firstRowY
-  const rows = layers.map((layer, index) => {
-    const row = { layer, y: rowY, height: rowHeights[index]! }
+  const rows = layers.map((layer) => {
+    // The cross-section and table share one vertical layout. Dielectrics
+    // provide room to see the construction; thin layers remain readable.
+    const height =
+      layer.layer_type === "dielectric"
+        ? 72 + (480 * (layer.thickness ?? 1)) / dielectricWeight
+        : 24
+    const row = { layer, y: rowY, height }
     rowY += row.height
     return row
-  })
-  const thinLayerHeight = layers.reduce(
-    (sum, layer) =>
-      sum +
-      (layer.layer_type === "copper"
-        ? 14
-        : layer.layer_type === "soldermask"
-          ? 6
-          : 0),
-    0,
-  )
-  const dielectricHeight = Math.max(
-    0,
-    Math.min(280, rowY - firstRowY) - thinLayerHeight,
-  )
-  const bandHeights = rows.map(({ layer }) =>
-    layer.layer_type === "copper"
-      ? 14
-      : layer.layer_type === "soldermask"
-        ? 6
-        : (dielectricHeight * (layer.thickness ?? 1)) / dielectricWeight,
-  )
-  const sectionHeight = bandHeights.reduce((sum, height) => sum + height, 0)
-  let bandY = firstRowY + (rowY - firstRowY - sectionHeight) / 2
-  const bands = rows.map((row, index) => {
-    const band = { ...row, sectionY: bandY, sectionHeight: bandHeights[index]! }
-    bandY += band.sectionHeight
-    return band
   })
   const totalThickness = layers.every((layer) => layer.thickness !== undefined)
     ? layers.reduce((sum, layer) => sum + layer.thickness!, 0)
@@ -207,8 +180,8 @@ export function convertCircuitJsonToPcbStackupSvg(
 
   let copperNumber = 0
   let dielectricNumber = 0
-  bands.forEach((band, index) => {
-    const { layer, y, height: rowHeight, sectionY, sectionHeight } = band
+  rows.forEach((row, index) => {
+    const { layer, y, height: rowHeight } = row
     const isCopper = layer.layer_type === "copper"
     const isMask = layer.layer_type === "soldermask"
     const name = isCopper
@@ -231,7 +204,6 @@ export function convertCircuitJsonToPcbStackupSvg(
             : "Dielectric"
     const material = isCopper ? "Cu" : (layer.material_name ?? "—")
     const mid = y + rowHeight / 2
-    const sectionMid = sectionY + sectionHeight / 2
     const fill = isCopper
       ? "none"
       : isMask
@@ -245,7 +217,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         fill: isCopper ? "#d8d8db" : "none",
         "pointer-events": "all",
       }),
-      rect(48, sectionY, sectionWidth, sectionHeight, {
+      rect(48, y, sectionWidth, rowHeight, {
         class: "stackup-layer-band",
         fill,
         stroke: isCopper ? "none" : isMask ? "#54794e" : "#565443",
@@ -256,9 +228,9 @@ export function convertCircuitJsonToPcbStackupSvg(
         ? [
             copperProfile(
               48,
-              sectionY,
+              y,
               sectionWidth,
-              sectionHeight,
+              rowHeight,
               index > layers.length / 2,
             ),
           ]
@@ -267,7 +239,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         class: "stackup-layer-leader",
         x1: n(48 + sectionWidth),
         x2: n(tableX - 16),
-        y1: n(sectionMid),
+        y1: n(mid),
         y2: n(mid),
         stroke: "#a3a3a5",
         "stroke-width": "0.7",
@@ -298,7 +270,7 @@ export function convertCircuitJsonToPcbStackupSvg(
           "pointer-events": "none",
         },
         [
-          rect(48, sectionY, sectionWidth, sectionHeight, {
+          rect(48, y, sectionWidth, rowHeight, {
             stroke: "#597f9a",
             "stroke-width": "1.2",
           }),
@@ -355,12 +327,12 @@ export function convertCircuitJsonToPcbStackupSvg(
       fill: "#77787b",
     }),
   )
-  const copperRows = bands.filter((row) => row.layer.layer_type === "copper")
+  const copperRows = rows.filter((row) => row.layer.layer_type === "copper")
   spans.forEach((span, index) => {
     const first = copperRows[span.from]!
     const last = copperRows[span.to]!
-    const y1 = first.sectionY
-    const y2 = last.sectionY + last.sectionHeight
+    const y1 = first.y
+    const y2 = last.y + last.height
     const x =
       48 + 64 + (index * (sectionWidth - 128)) / Math.max(1, spans.length - 1)
     const selected = span.ids.includes(options.selectedViaId ?? "")
@@ -392,11 +364,11 @@ export function convertCircuitJsonToPcbStackupSvg(
         "stroke-width": "1.2",
         opacity: selected ? "1" : "0",
       }),
-      text(`${span.kind} ×${span.ids.length}`, x, bandY + 28, {
+      text(`${span.kind} ×${span.ids.length}`, x, rowY + 28, {
         "text-anchor": "middle",
         "font-size": "12",
       }),
-      text(`${span.from + 1}–${span.to + 1}`, x, bandY + 46, {
+      text(`${span.from + 1}–${span.to + 1}`, x, rowY + 46, {
         "text-anchor": "middle",
         "font-size": "11",
         fill: "#77787b",

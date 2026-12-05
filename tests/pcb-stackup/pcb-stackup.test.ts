@@ -57,14 +57,34 @@ test("native DDR5 Testbed six-layer physical stack with selected dielectric", as
     ["Through", 180],
   ])
   expect(parseSync(svg).attributes["data-stackup-inferred"]).toBe("false")
-  const bands = parseSync(svg)
-    .children.filter((node) => node.attributes.class === "stackup-layer")
-    .map(
-      (node) =>
-        node.children.find(
-          (child) => child.attributes.class === "stackup-layer-band",
-        )!,
+  const groups = parseSync(svg).children.filter(
+    (node) => node.attributes.class === "stackup-layer",
+  )
+  const bands = groups.map(
+    (node) =>
+      node.children.find(
+        (child) => child.attributes.class === "stackup-layer-band",
+      )!,
+  )
+  for (const [index, group] of groups.entries()) {
+    const band = bands[index]!.attributes
+    const row = group.children.find(
+      (node) => node.attributes.class === "stackup-layer-row",
+    )!.attributes
+    const leader = group.children.find(
+      (node) => node.attributes.class === "stackup-layer-leader",
+    )!.attributes
+    expect(Number(band.y) + Number(band.height) / 2).toBeCloseTo(
+      Number(row.y) + Number(row.height) / 2,
+      4,
     )
+    expect(leader.y1).toBe(leader.y2)
+  }
+  expect(
+    Number(bands.at(-1)!.attributes.y) +
+      Number(bands.at(-1)!.attributes.height) -
+      Number(bands[0]!.attributes.y),
+  ).toBeGreaterThan(Number(bands[0]!.attributes.width))
   for (let index = 1; index < bands.length; index++) {
     const previous = bands[index - 1]!.attributes
     expect(Number(bands[index]!.attributes.y)).toBeCloseTo(
@@ -124,6 +144,7 @@ test("native Joule Thief two-layer construction and total thickness", async () =
       Number(row.y) + Number(row.height) / 2,
       4,
     )
+    expect(leader.y1).toBe(leader.y2)
   }
 })
 
