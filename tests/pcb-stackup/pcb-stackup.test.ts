@@ -27,6 +27,83 @@ test("six-layer physical stack with selected dielectric", async () => {
     ["Blind", 1],
   ])
   expect(parseSync(svg).attributes["data-stackup-inferred"]).toBe("false")
+  const bands = parseSync(svg)
+    .children.filter((node) => node.attributes.class === "stackup-layer")
+    .map(
+      (node) =>
+        node.children.find(
+          (child) => child.attributes.class === "stackup-layer-band",
+        )!,
+    )
+  for (let index = 1; index < bands.length; index++) {
+    const previous = bands[index - 1]!.attributes
+    expect(Number(bands[index]!.attributes.y)).toBeCloseTo(
+      Number(previous.y) + Number(previous.height),
+      4,
+    )
+  }
+  const throughVia = parseSync(svg)
+    .children.find((node) => node.attributes["data-via-kind"] === "through")!
+    .children.find((node) => node.name === "rect")!.attributes
+  const copperBands = bands.filter(
+    (_, index) => prepared.layers[index]?.layer_type === "copper",
+  )
+  const top = copperBands[0]!.attributes
+  const bottom = copperBands.at(-1)!.attributes
+  expect(Number(throughVia.y)).toBe(Number(top.y))
+  expect(Number(throughVia.y) + Number(throughVia.height)).toBeCloseTo(
+    Number(bottom.y) + Number(bottom.height),
+    4,
+  )
+})
+
+test("Altium two-layer reference with continuous construction and total thickness", async () => {
+  const reference: AnyCircuitElement[] = [
+    { ...board, num_layers: 2, thickness: 0.4104 },
+    {
+      type: "pcb_stackup",
+      pcb_stackup_id: "two_layer_reference",
+      pcb_board_id: board.pcb_board_id,
+      layers: [
+        { layer_type: "soldermask", thickness: 0.0102 },
+        { layer_type: "copper", layer: "top", thickness: 0.035 },
+        { layer_type: "dielectric", thickness: 0.32, material_name: "FR-4" },
+        { layer_type: "copper", layer: "bottom", thickness: 0.035 },
+        { layer_type: "soldermask", thickness: 0.0102 },
+      ],
+    },
+  ]
+  const svg = convertCircuitJsonToPcbStackupSvg(reference, {
+    title: "Two-layer board · Layer stackup",
+  })
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "altium-two-layer")
+  const root = parseSync(svg)
+  expect(
+    root.children.find(
+      (node) => node.attributes.class === "stackup-total-thickness",
+    )!.children[0]?.value,
+  ).toBe("0.4104")
+  for (const group of root.children.filter(
+    (node) => node.attributes.class === "stackup-layer",
+  )) {
+    const band = group.children.find(
+      (node) => node.attributes.class === "stackup-layer-band",
+    )!.attributes
+    const leader = group.children.find(
+      (node) => node.attributes.class === "stackup-layer-leader",
+    )!.attributes
+    const row = group.children.find(
+      (node) => node.attributes.class === "stackup-layer-row",
+    )!.attributes
+    expect(Number(leader.y1)).toBeCloseTo(
+      Number(band.y) + Number(band.height) / 2,
+      4,
+    )
+    expect(Number(leader.y2)).toBeCloseTo(
+      Number(row.y) + Number(row.height) / 2,
+      4,
+    )
+  }
 })
 
 test("imperial units and selected buried via", async () => {
@@ -79,6 +156,11 @@ test("two-layer board without fabrication data or vias", async () => {
     width: 900,
   })
   await expect(svg).toMatchSvgSnapshot(import.meta.path, "two-layer-inferred")
+  expect(
+    parseSync(svg).children.find(
+      (node) => node.attributes.class === "stackup-total-thickness",
+    )!.children[0]?.value,
+  ).toBe("—")
 })
 
 test("selects only the requested board's stackup and vias in a panel", () => {

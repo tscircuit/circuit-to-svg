@@ -98,6 +98,23 @@ export function convertCircuitJsonToPcbStackupSvg(
     rowY += row.height
     return row
   })
+  const bandHeights = rows.map(({ layer, height }) =>
+    layer.layer_type === "copper"
+      ? 10
+      : layer.layer_type === "soldermask"
+        ? 6
+        : height,
+  )
+  const sectionHeight = bandHeights.reduce((sum, height) => sum + height, 0)
+  let bandY = 218 + (rowY - 218 - sectionHeight) / 2
+  const bands = rows.map((row, index) => {
+    const band = { ...row, sectionY: bandY, sectionHeight: bandHeights[index]! }
+    bandY += band.sectionHeight
+    return band
+  })
+  const totalThickness = layers.every((layer) => layer.thickness !== undefined)
+    ? layers.reduce((sum, layer) => sum + layer.thickness!, 0)
+    : undefined
   const nativeHeight = rowY + 108
   const width =
     options.width ??
@@ -182,7 +199,8 @@ export function convertCircuitJsonToPcbStackupSvg(
 
   let copperNumber = 0
   let dielectricNumber = 0
-  rows.forEach(({ layer, y, height: rowHeight }, index) => {
+  bands.forEach((band, index) => {
+    const { layer, y, height: rowHeight, sectionY, sectionHeight } = band
     const isCopper = layer.layer_type === "copper"
     const isMask = layer.layer_type === "soldermask"
     const name = isCopper
@@ -201,7 +219,7 @@ export function convertCircuitJsonToPcbStackupSvg(
             : "Dielectric"
     const material = isCopper ? "Cu" : (layer.material_name ?? "—")
     const mid = y + rowHeight / 2
-    const bandHeight = isCopper ? 10 : isMask ? 6 : rowHeight - 4
+    const sectionMid = sectionY + sectionHeight / 2
     const fill = isCopper
       ? "#d9a24c"
       : isMask
@@ -211,17 +229,20 @@ export function convertCircuitJsonToPcbStackupSvg(
           : "#d6cba9"
     const rowChildren = [
       rect(tableX - 16, y + 1, 644, rowHeight - 2, {
+        class: "stackup-layer-row",
         fill: isCopper ? "#e9eef5" : "#f1f5f9",
       }),
-      rect(48, mid - bandHeight / 2, sectionWidth, bandHeight, {
+      rect(48, sectionY, sectionWidth, sectionHeight, {
+        class: "stackup-layer-band",
         fill,
         stroke: isCopper ? "#b67d2d" : "#899382",
         "stroke-width": "0.7",
       }),
       el("line", {
+        class: "stackup-layer-leader",
         x1: n(48 + sectionWidth),
         x2: n(tableX - 16),
-        y1: n(mid),
+        y1: n(sectionMid),
         y2: n(mid),
         stroke: "#cbd5e1",
       }),
@@ -242,15 +263,22 @@ export function convertCircuitJsonToPcbStackupSvg(
         "text-anchor": "end",
         "font-family": "monospace",
       }),
-      rect(42, y + 1, nativeWidth - 74, rowHeight - 2, {
-        class: "stackup-layer-highlight",
-        fill: "#2563eb",
-        "fill-opacity": "0.06",
-        stroke: "#2563eb",
-        "stroke-width": "1.5",
-        opacity: options.selectedLayerIndex === index ? "1" : "0",
-        "pointer-events": "none",
-      }),
+      el(
+        "g",
+        {
+          class: "stackup-layer-highlight",
+          fill: "#2563eb",
+          "fill-opacity": "0.06",
+          stroke: "#2563eb",
+          "stroke-width": "1.5",
+          opacity: options.selectedLayerIndex === index ? "1" : "0",
+          "pointer-events": "none",
+        },
+        [
+          rect(48, sectionY, sectionWidth, sectionHeight),
+          rect(tableX - 16, y + 1, 644, rowHeight - 2),
+        ],
+      ),
     ]
     children.push(
       el(
@@ -279,12 +307,30 @@ export function convertCircuitJsonToPcbStackupSvg(
       ),
     )
   })
-  const copperRows = rows.filter((row) => row.layer.layer_type === "copper")
+  children.push(
+    el("line", {
+      x1: n(tableX - 16),
+      x2: n(tableX + 628),
+      y1: n(rowY + 8),
+      y2: n(rowY + 8),
+      stroke: "#cbd5e1",
+    }),
+    text("Stackup total", tableX + 304, rowY + 30, {
+      "font-weight": "600",
+    }),
+    text(dimension(totalThickness), tableX + 612, rowY + 30, {
+      class: "stackup-total-thickness",
+      "text-anchor": "end",
+      "font-family": "monospace",
+      "font-weight": "600",
+    }),
+  )
+  const copperRows = bands.filter((row) => row.layer.layer_type === "copper")
   spans.forEach((span, index) => {
     const first = copperRows[span.from]!
     const last = copperRows[span.to]!
-    const y1 = first.y + first.height / 2 - 5
-    const y2 = last.y + last.height / 2 + 5
+    const y1 = first.sectionY
+    const y2 = last.sectionY + last.sectionHeight
     const x = 48 + ((index + 1) * sectionWidth) / (spans.length + 1)
     const selected = span.ids.includes(options.selectedViaId ?? "")
     const viaChildren = [

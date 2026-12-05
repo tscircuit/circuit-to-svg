@@ -168,6 +168,9 @@ Renders a top-to-bottom cross-section beside an aligned layer table, inspired by
 the [Altium viewer's stackup view](https://my.altium.com/altium-365/getting-started/layer-stackup).
 Copper, core/prepreg dielectrics, and solder mask come from the selected board's
 `pcb_stackup` record. Hover a layer or via span for details and highlighting.
+The cross-section has continuous layer bands with leader lines to spaced table
+rows. The table's stackup total sums the physical layer thicknesses, independently
+of the nominal board thickness, and shows `—` if any layer thickness is unknown.
 
 ```typescript
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
