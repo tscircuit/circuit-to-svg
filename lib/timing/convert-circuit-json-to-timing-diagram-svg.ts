@@ -4,14 +4,7 @@ import { buildAxisInfo } from "lib/sim/simulation-graph-svg/create-axes/build-ax
 import { element, textElement } from "lib/utils/svg-elements"
 import { formatNumber as n } from "lib/utils/svg-object-utils"
 import { stringifySvg } from "lib/utils/stringify-svg"
-import {
-  label,
-  labelWidth,
-  line,
-  scaleLabels,
-  waveform,
-  waveHeight,
-} from "./waveform"
+import { label, labelWidth, line, scaleLabels, waveform } from "./waveform"
 
 export interface TimingDiagramSvgOptions {
   /** Select a diagram by ID. Defaults to the first timing diagram in document order. */
@@ -20,6 +13,8 @@ export interface TimingDiagramSvgOptions {
   width?: number
   /** Label the timeline with elapsed time (default) or a percentage of its span. */
   timeAxis?: "elapsed" | "relative"
+  /** Height of one waveform, in viewBox units. Defaults to 28. */
+  signalHeight?: number
   /** Vertical space between waveform lanes, in viewBox units. Defaults to 30. */
   rowGap?: number
 }
@@ -122,6 +117,9 @@ export function convertCircuitJsonToTimingDiagramSvg(
   if (!Number.isFinite(outputWidth) || outputWidth <= 0)
     throw new Error("Timing diagram width must be a positive finite number")
   const firstY = diagram.title ? 58 : 22
+  const waveHeight = options.signalHeight ?? 28
+  if (!Number.isFinite(waveHeight) || waveHeight <= 0)
+    throw new Error("Timing diagram signal height must be positive and finite")
   const rowGap = options.rowGap ?? 30
   if (!Number.isFinite(rowGap) || rowGap < 0)
     throw new Error("Timing diagram row gap must be finite and nonnegative")
@@ -201,7 +199,7 @@ export function convertCircuitJsonToTimingDiagramSvg(
         ),
       ),
     )
-    lane.push(...waveform(signal, x, diagram.duration_ms))
+    lane.push(...waveform(signal, x, diagram.duration_ms, waveHeight))
     contents.push(
       element(
         "g",

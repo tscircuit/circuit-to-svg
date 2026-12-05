@@ -105,6 +105,15 @@ test("an uncalibrated sequence uses a relative axis and compact lanes", async ()
   expect(lanes[1]!.attributes.transform).toBe("translate(0 98)")
 })
 
+test("taller analog lanes retain the shared time scale and voltage range", async () => {
+  const svg = convertCircuitJsonToTimingDiagramSvg(power, { signalHeight: 72 })
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "analog-detail")
+  const analog = nodes(parseSync(svg)).find(
+    (node) => node.attributes.class === "timing-analog",
+  )!
+  expect(analog.attributes.d).toBe("M0 72 L162 72 L378 0 H540")
+})
+
 test("flat analog signals, long source labels, and brief bus values remain legible", () => {
   const item = timing_diagram.parse({
     type: "timing_diagram",
@@ -149,6 +158,11 @@ test("reports unavailable diagrams and invalid sizes", () => {
     expect(() =>
       convertCircuitJsonToTimingDiagramSvg(power, { width }),
     ).toThrow("width")
+  }
+  for (const signalHeight of [0, -1, Infinity, NaN]) {
+    expect(() =>
+      convertCircuitJsonToTimingDiagramSvg(power, { signalHeight }),
+    ).toThrow("signal height")
   }
   for (const rowGap of [-1, Infinity, NaN]) {
     expect(() =>

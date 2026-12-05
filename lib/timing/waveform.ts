@@ -4,7 +4,6 @@ import type { SvgObject } from "lib/svg-object"
 import { element, textElement } from "lib/utils/svg-elements"
 import { formatNumber as n } from "lib/utils/svg-object-utils"
 
-export const waveHeight = 28
 export const labelWidth = (s: string, fontSize: number) =>
   estimateTextWidth(s) * fontSize * 1.25
 
@@ -72,6 +71,7 @@ export function waveform(
   signal: TimingDiagramSignal,
   x: (time: number) => number,
   end: number,
+  waveHeight: number,
 ): SvgObject[] {
   const mid = waveHeight / 2
   if (signal.kind === "analog") {
