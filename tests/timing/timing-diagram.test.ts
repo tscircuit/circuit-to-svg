@@ -88,6 +88,23 @@ test("independent bus and four-state data share a nanosecond axis", async () => 
   )
 })
 
+test("an uncalibrated sequence uses a relative axis and compact lanes", async () => {
+  const svg = convertCircuitJsonToTimingDiagramSvg([bus], {
+    timeAxis: "relative",
+    rowGap: 12,
+  })
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "relative-time")
+  const all = nodes(parseSync(svg))
+  const labels = all
+    .filter((node) => node.name === "text")
+    .map((node) => node.children[0]?.value)
+  expect(labels).toContain("Relative time (%)")
+  expect(labels).toContain("100")
+  expect(labels).not.toContain("Time (ns)")
+  const lanes = all.filter((node) => node.attributes["data-signal"])
+  expect(lanes[1]!.attributes.transform).toBe("translate(0 98)")
+})
+
 test("flat analog signals, long source labels, and brief bus values remain legible", () => {
   const item = timing_diagram.parse({
     type: "timing_diagram",
@@ -132,5 +149,10 @@ test("reports unavailable diagrams and invalid sizes", () => {
     expect(() =>
       convertCircuitJsonToTimingDiagramSvg(power, { width }),
     ).toThrow("width")
+  }
+  for (const rowGap of [-1, Infinity, NaN]) {
+    expect(() =>
+      convertCircuitJsonToTimingDiagramSvg(power, { rowGap }),
+    ).toThrow("row gap")
   }
 })

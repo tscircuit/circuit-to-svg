@@ -18,6 +18,10 @@ export interface TimingDiagramSvgOptions {
   timingDiagramId?: string
   /** Output width in pixels. Height scales with the viewBox. */
   width?: number
+  /** Label the timeline with elapsed time (default) or a percentage of its span. */
+  timeAxis?: "elapsed" | "relative"
+  /** Vertical space between waveform lanes, in viewBox units. Defaults to 30. */
+  rowGap?: number
 }
 
 const muted = "#485460"
@@ -96,7 +100,8 @@ export function convertCircuitJsonToTimingDiagramSvg(
         : `Timing diagram '${options.timingDiagramId}' was not found`,
     )
   const boundsLabels = diagram.signals.map(scaleLabels)
-  let left = 96
+  const relative = options.timeAxis === "relative"
+  let left = relative ? 110 : 96
   diagram.signals.forEach((signal, i) => {
     const scaleWidth = boundsLabels[i]!.reduce(
       (max, s) => Math.max(max, labelWidth(s, 11)),
@@ -117,7 +122,10 @@ export function convertCircuitJsonToTimingDiagramSvg(
   if (!Number.isFinite(outputWidth) || outputWidth <= 0)
     throw new Error("Timing diagram width must be a positive finite number")
   const firstY = diagram.title ? 58 : 22
-  const rowHeight = 58
+  const rowGap = options.rowGap ?? 30
+  if (!Number.isFinite(rowGap) || rowGap < 0)
+    throw new Error("Timing diagram row gap must be finite and nonnegative")
+  const rowHeight = waveHeight + rowGap
   const axisY =
     firstY + (diagram.signals.length - 1) * rowHeight + waveHeight + 20
   const x = (time: number) => (time / diagram.duration_ms) * plotWidth
@@ -132,7 +140,7 @@ export function convertCircuitJsonToTimingDiagramSvg(
   const unit =
     timeUnits.find(({ ms }) => diagram.duration_ms >= ms) ??
     timeUnits[timeUnits.length - 1]!
-  const durationInUnits = diagram.duration_ms / unit.ms
+  const durationInUnits = relative ? 100 : diagram.duration_ms / unit.ms
   // Keep both authored endpoints, even when the shared tick generator rounds the domain.
   const interiorTicks = buildAxisInfo([0, durationInUnits]).ticks.filter(
     (value) => value > durationInUnits * 0.08 && value < durationInUnits * 0.92,
@@ -154,11 +162,16 @@ export function convertCircuitJsonToTimingDiagramSvg(
   }
   contents.push(line(0, axisY, plotWidth, axisY, { stroke: muted }))
   contents.push(
-    label(`Time (${unit.unit})`, -10, axisY + 19, {
-      "text-anchor": "end",
-      "font-size": "12",
-      fill: muted,
-    }),
+    label(
+      relative ? "Relative time (%)" : `Time (${unit.unit})`,
+      -10,
+      axisY + 19,
+      {
+        "text-anchor": "end",
+        "font-size": "12",
+        fill: muted,
+      },
+    ),
   )
 
   const endpoints = new Set(intervals.flatMap((it) => [it.start_ms, it.end_ms]))

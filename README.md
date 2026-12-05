@@ -40,6 +40,8 @@ An unknown digital state (`"x"`) draws a crossed band. A high-impedance state (`
 
 Omitting `timingDiagramId` selects the first timing diagram. The optional pixel width scales the entire figure, including its labels. See the [power-up example](tests/fixtures/timing-diagram-example.json) for a circuit with three signals and overlapping intervals.
 
+For a datasheet diagram with an uncalibrated time axis, pass `timeAxis: "relative"` to label positions from 0 to 100 percent. Events and intervals keep their relative positions. The default `"elapsed"` shows physical time. Set `rowGap` to adjust the spacing between signals (30 viewBox units by default).
+
 ## Installation
 
 ```bash
