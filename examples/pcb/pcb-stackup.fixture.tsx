@@ -27,10 +27,16 @@ function StackupExample() {
     },
   )
   return (
-    <div>
+    <div className="stackup-viewer-example">
       <style>
         {
-          ".pcb-stackup-example { height: 70vh; min-height: 320px; } .pcb-stackup-example > svg { display: block; width: 100%; height: 100%; }"
+          `.stackup-viewer-example { font-family: Arial, Helvetica, sans-serif; color: #35363a; padding: 16px; }
+          .stackup-viewer-example h2 { font-size: 16px; font-weight: 500; margin: 0; }
+          .stackup-viewer-example p { font-size: 12px; color: #77787b; margin: 8px 0 18px; }
+          .stackup-viewer-example label, .stackup-viewer-example button { font-size: 12px; }
+          .stackup-viewer-example select, .stackup-viewer-example button { font: inherit; border: 1px solid #c5c5c8; border-radius: 3px; background: white; padding: 4px 8px; }
+          .pcb-stackup-example { height: 70vh; min-height: 320px; margin-top: 14px; background: #e8e8ea; }
+          .pcb-stackup-example > svg { display: block; width: 100%; height: 100%; }`
         }
       </style>
       <h2>Antmicro DDR5 Testbed · Layer stackup</h2>

@@ -202,7 +202,7 @@ native-stackup mapping used because the importer does not emit `pcb_stackup`.
   content-derived height. Supplying one dimension preserves the aspect ratio;
   supplying both fits the diagram within those bounds.
 - `title` – accessible SVG title; the viewer renders its visible heading.
-- `backgroundColor` – canvas and drill-opening color; defaults to `"#f8fafc"`.
+- `backgroundColor` – canvas and drill-opening color; defaults to `"#e8e8ea"`.
 - `units` – `"mm"` (default) or `"mil"` for all thickness labels.
 - `selectedLayerIndex` – highlight a zero-based physical layer index, including
   dielectric and solder mask layers.
@@ -215,6 +215,7 @@ legacy `from_layer` / `to_layer`, followed by the outermost entries in `layers`.
 `through_hole: true` supplies the outer board layers when drill bounds are absent.
 Columns illustrate spans, not XY positions or drill diameters. Thin layers are
 enlarged; the diagram is not a dimensionally scaled manufacturing drawing.
+Etched copper profiles are schematic illustrations, not sampled trace positions.
 
 Without `pcb_stackup`, the view infers copper order from `num_layers` and places
 an unspecified dielectric between adjacent copper layers. It marks the result

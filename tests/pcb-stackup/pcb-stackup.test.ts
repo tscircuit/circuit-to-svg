@@ -134,7 +134,7 @@ test("native DDR5 Testbed in imperial units with selected through vias", async (
     title: "Antmicro DDR5 Testbed · Through vias",
   })
   await expect(svg).toMatchSvgSnapshot(import.meta.path, "imperial-through-via")
-  expect(svg).toContain("THICKNESS (mil)")
+  expect(svg).toContain("Thk (mil)")
   expect(svg).toContain("49.53")
   expect(svg).toContain("15.75")
 })
