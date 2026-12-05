@@ -52,6 +52,33 @@ by the importer or fixture generator; they are identifiers, not physical data.
 This is a fixture extraction step, not evidence that the importer automatically
 supplies physical stackups to a downstream viewer.
 
+## Altium Viewer reference audit
+
+The following native boards were uploaded to Altium's online viewer on
+2026-12-05 to inspect the illustration. They are visual references, not the
+source of the physical values in the committed Circuit JSON fixtures.
+
+| Native board | Copper layers | Native stack total (mm) | Altium total (mm) | Native / Altium through vias |
+| --- | --- | --- | --- | --- |
+| Joule Thief R1, source above | 2 | 1.6000 | 0.4115 | 32 / 32 |
+| [Raspberry Pi CM4 IO v5](https://pip-assets.raspberrypi.com/categories/1210-design-files/documents/RP-008173-DS-1-CM4IO-KiCAD.zip) | 4 | 1.6000 | 1.1227 | 781 / 0 |
+| [Cynthion hardware](https://github.com/greatscottgadgets/cynthion-hardware), native file SHA-256 `51e978f0e3c02f1b22c6e8013f2d26b309a6724749f27b39abd932545bcd5313` | 6 | 1.5584 | 1.8339 | 651 / 651 |
+| [Arduino GIGA R1 WiFi](https://docs.arduino.cc/hardware/giga-r1-wifi/), official PcbDoc | 6 | 1.67580056 | 1.6758 | 995 / 995 |
+
+The KiCad imports displayed uniform 0.3200 mm dielectrics and 0.0356 mm copper
+instead of their native construction. This suggests substituted import defaults;
+the discrepancy was observed, but its cause was not established. GIGA's native
+Altium document preserved the core/prepreg distinction and matched the native
+physical total to the viewer's displayed precision. The official eight-layer
+[OLinuXino LIME2](https://www.olimex.com/wiki/A20-OLinuXino-LIME2) legacy Eagle
+board was also tried, but Altium rejected that file and no stackup was inspected.
+
+Across the loaded views, the visual reference is a gray canvas with gold etched
+copper profiles, green masks, lighter prepreg, darker core, fine leader lines,
+and linked row highlighting. Summary information and controls live outside the
+drawing. The renderer follows those conventions while retaining supplied native
+values and marking missing physical construction as inferred.
+
 ## Other test inputs
 
 - `tests/fixtures/synthetic-six-layer-stackup.json` is explicitly hand-authored
