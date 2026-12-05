@@ -220,6 +220,15 @@ test("selects only the requested board's stackup and vias in a panel", () => {
 })
 
 test("drill bounds override connected layers; reversed legacy endpoints are normalized", () => {
+  // Mixed drill spans are deliberate unit controls, separate from native boards.
+  expect(
+    prepareStackup(circuit).spans.map(({ kind, ids }) => [kind, ids.length]),
+  ).toEqual([
+    ["Through", 2],
+    ["Blind", 1],
+    ["Buried", 1],
+    ["Blind", 1],
+  ])
   const via = circuit[2]!
   if (via.type !== "pcb_via") throw new Error("fixture via missing")
   const prepared = prepareStackup([
