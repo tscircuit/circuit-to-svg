@@ -11,7 +11,8 @@ import { getSoftwareUsedString } from "lib/utils/get-software-used-string"
 import { CIRCUIT_TO_SVG_VERSION } from "lib/package-version"
 import { DEFAULT_SYSTEM_COLOR_MAP, type SystemColorMap } from "./colors"
 import { prepareSystemPage } from "./prepare-system-page"
-import { createBlockText, element, textElement } from "./svg-helpers"
+import { element, textElement } from "lib/utils/svg-elements"
+import { createBlockText } from "./svg-helpers"
 
 export interface SystemSvgOptions {
   /** Defaults to the first system_block_page in document order. */

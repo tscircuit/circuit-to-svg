@@ -3,29 +3,7 @@ import { estimateTextWidth } from "lib/sch/estimate-text-width"
 import { formatNumber } from "lib/utils/svg-object-utils"
 import type { SystemColorMap } from "./colors"
 
-export function element(
-  name: string,
-  attributes: Record<string, string> = {},
-  children: SvgObject[] = [],
-): SvgObject {
-  return { name, type: "element", value: "", attributes, children }
-}
-
-export function textElement(
-  name: string,
-  text: string,
-  attributes: Record<string, string> = {},
-): SvgObject {
-  // svgson escapes the first CDATA terminator in each text node.
-  const children = text.split(/(?<=\]\]>)/).map((value) => ({
-    name: "",
-    type: "text",
-    value,
-    attributes: {},
-    children: [],
-  }))
-  return element(name, attributes, children)
-}
+import { element, textElement } from "lib/utils/svg-elements"
 
 function wrapText(text: string, maxWidth: number, fontSize: number): string[] {
   // Shared metrics use line height; allow for the font's em size and fallbacks.

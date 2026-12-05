@@ -1,6 +1,6 @@
 # circuit-to-svg
 
-A TypeScript library for converting Circuit JSON to Schematic, PCB, Assembly and System SVG representations.
+A TypeScript library for converting Circuit JSON to Schematic, PCB, Assembly, System and Timing Diagram SVG representations.
 
 [Getting Started Contributor Video](https://share.cleanshot.com/6zXbLGF7)
 
@@ -18,6 +18,27 @@ bun add circuit-to-svg
 ## Overview
 
 This library provides functionality to convert Circuit JSON into SVG (Scalable Vector Graphics) representations. It supports schematic, PCB (Printed Circuit Board), Assembly layouts, and system block diagrams.
+
+## Timing diagrams
+
+Use `convertCircuitJsonToTimingDiagramSvg` to render a `timing_diagram` from a Circuit JSON document. Digital states, bus words, linear analog ramps and labeled intervals all use the same proportional time axis.
+
+```ts
+import { timing_diagram } from "circuit-json"
+import { convertCircuitJsonToTimingDiagramSvg } from "circuit-to-svg"
+
+const enable = timing_diagram.parse({
+  type: "timing_diagram", timing_diagram_id: "enable", duration_ms: "2ms",
+  signals: [{ kind: "digital", name: "EN", points: [
+    { time_ms: 0, value: 0 }, { time_ms: "500us", value: 1 },
+  ] }],
+})
+const svg = convertCircuitJsonToTimingDiagramSvg([enable], { timingDiagramId: "enable", width: 600 })
+```
+
+An unknown digital state (`"x"`) draws a crossed band. A high-impedance state (`"z"`) draws a dashed midline. Labels that cannot fit inside a short bus segment remain available in its SVG title.
+
+Omitting `timingDiagramId` selects the first timing diagram. The optional pixel width scales the entire figure, including its labels. See the [power-up example](tests/fixtures/timing-diagram-example.json) for a circuit with three signals and overlapping intervals.
 
 ## Installation
 
