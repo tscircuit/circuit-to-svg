@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test"
+import { datasheet_schematic_element } from "circuit-json"
+import resistor from "./reset-pullup.circuit.json"
 import type {
   AnyCircuitElement,
   DatasheetBlock,
@@ -167,21 +169,13 @@ const rows: AnyCircuitElement[] = [
       aspect_ratio: 1.8,
       viewport: { min_x: -2.5, max_x: 2.5, min_y: -1.4, max_y: 1.4 },
       circuit_json: [
-        {
-          type: "schematic_component",
-          schematic_component_id: "r1",
-          center: { x: 0, y: 0 },
-          size: { width: 1, height: 0.5 },
-          symbol_name: "boxresistor_right",
-          is_box_with_pins: false,
-          symbol_display_value: "10 kΩ",
-        },
+        ...datasheet_schematic_element.array().parse(resistor),
         {
           type: "schematic_line",
           schematic_line_id: "left",
           x1: -1.55,
           y1: 0,
-          x2: -0.5,
+          x2: -0.3,
           y2: 0,
           color: "#242424",
           is_dashed: false,
@@ -190,7 +184,7 @@ const rows: AnyCircuitElement[] = [
         {
           type: "schematic_line",
           schematic_line_id: "right",
-          x1: 0.5,
+          x1: 0.3,
           y1: 0,
           x2: 1.55,
           y2: 0,
