@@ -404,3 +404,18 @@ const solderPasteMaskSvg = convertCircuitJsonToSolderPasteMask(circuitJson, {
 - `width` and `height` – dimensions of the output SVG. Defaults to `800x600`.
 - `includeVersion` – if `true`, add a `data-circuit-to-svg-version` attribute to
   the root `<svg>`.
+
+### Render an authored datasheet
+
+`convertCircuitJsonToDatasheetSvgs` returns one standalone SVG per printed page, in reading order. Regions and paper sizes use print points. Select a document by ID when the input contains several documents. Provide `pageHref` when exporting separate files with clickable cross-page references.
+
+```ts
+import { convertCircuitJsonToDatasheetSvgs } from "circuit-to-svg"
+
+const pages = convertCircuitJsonToDatasheetSvgs(circuitJson, {
+  datasheetDocumentId: "ds_timer",
+  pageHref: (index) => `page-${index + 1}.svg`,
+})
+```
+
+For a single page use `convertCircuitJsonToDatasheetSvg(circuitJson, { pageIndex: 0 })`. Native schematic figures use the schematic renderer. Author-supplied image and logo paths resolve relative to the exported SVG.

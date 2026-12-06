@@ -62,6 +62,8 @@ interface Options {
   colorOverrides?: ColorOverrides
   width?: number
   height?: number
+  /** Bounds in legacy schematic units, before fitting to the output image. */
+  viewport?: { minX: number; minY: number; maxX: number; maxY: number }
   schematicSheetIndex?: number
   schematicSheetId?: string
   grid?: boolean | { cellSize?: number; labelCells?: boolean }
@@ -114,9 +116,11 @@ export function convertCircuitJsonToSchematicSvg(
     : circuitJson
 
   // Get bounds with padding
-  const realBounds = getSchematicBoundsFromCircuitJson(
-    selectedSheet ? [selectedSheet] : sheetCircuitJson,
-  )
+  const realBounds =
+    options?.viewport ??
+    getSchematicBoundsFromCircuitJson(
+      selectedSheet ? [selectedSheet] : sheetCircuitJson,
+    )
   const realWidth = realBounds.maxX - realBounds.minX
   const realHeight = realBounds.maxY - realBounds.minY
 

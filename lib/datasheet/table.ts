@@ -1,0 +1,123 @@
+import type { DatasheetTable } from "circuit-json"
+import type { Flow, Pages } from "./pages"
+import { plain, textLine, wrapRuns } from "./text"
+
+export function drawTable(
+  pages: Pages,
+  flow: Flow,
+  t: DatasheetTable,
+  number?: string,
+) {
+  if (t.caption)
+    pages.lines(
+      flow,
+      plain(
+        [number && `Table ${number}.`, t.caption].filter(Boolean).join(" "),
+        "strong",
+      ),
+      10,
+    )
+  if (t.test_conditions) pages.lines(flow, plain(t.test_conditions), 8)
+  const weights = t.widths ?? t.columns.map(() => 1)
+  const total = weights.reduce((a, b) => a + b, 0)
+  const widths = weights.map((w) => (w * flow.width) / total)
+  const size = 8.5
+  function measure(values: (string | number)[], spans: number[], bold = false) {
+    let col = 0
+    const cells = values.map((v, i) => {
+      const span = spans[i] ?? 1
+      const width = widths.slice(col, col + span).reduce((a, b) => a + b, 0)
+      col += span
+      return {
+        width,
+        lines: wrapRuns(
+          plain(String(v), bold ? "strong" : "plain"),
+          Math.max(1, width - 8),
+          size,
+        ),
+      }
+    })
+    return {
+      cells,
+      height: Math.max(
+        t.min_row_height ?? 0,
+        ...cells.map((c) => c.lines.length * 11 + 6),
+      ),
+    }
+  }
+  type Row = ReturnType<typeof measure>
+  function draw(row: Row, shade?: string, merged: boolean[] = []) {
+    const y = flow.y
+    let x = flow.x
+    for (const [i, cell] of row.cells.entries()) {
+      if (shade)
+        pages.put(
+          flow,
+          `<rect x="${x}" y="${y}" width="${cell.width}" height="${row.height}" fill="${shade}"/>`,
+        )
+      pages.put(
+        flow,
+        `<path d="M${x} ${y + row.height}V${y}${merged[i] ? "" : "h" + cell.width}" stroke="#9ba3a9" stroke-width=".5" fill="none"/>`,
+      )
+      if (!merged[i])
+        cell.lines.forEach((line, n) =>
+          pages.put(
+            flow,
+            textLine(line, x + 4, y + size + 3 + n * 11, size, pages.hrefFor),
+          ),
+        )
+      x += cell.width
+    }
+    pages.put(
+      flow,
+      `<path d="M${x} ${y}v${row.height}" stroke="#9ba3a9" stroke-width=".5"/>`,
+    )
+    flow.y += row.height
+  }
+  const headers: Row[] = []
+  if (t.groups)
+    headers.push(
+      measure(
+        t.groups.map((g) => g.title),
+        t.groups.map((g) => g.span),
+        true,
+      ),
+    )
+  headers.push(measure(t.columns, [], true))
+  const headHeight = headers.reduce((sum, row) => sum + row.height, 0)
+  const groups = new Map(t.row_groups?.map((g) => [g.start, g.title]))
+  let repeat = true
+  for (const [index, values] of t.rows.entries()) {
+    const row = measure(values, [])
+    const groupName = groups.get(index)
+    const group = groupName && measure([groupName], [widths.length], true)
+    const height = row.height + (group ? group.height : 0)
+    const before = flow.page
+    pages.reserve(flow, height + (repeat ? headHeight : 0))
+    if (flow.page !== before) repeat = true
+    if (repeat) {
+      pages.reserve(flow, headHeight + height)
+      for (const h of headers) draw(h, "#e9edf0")
+    }
+    if (group) draw(group, "#f4f5f6")
+    draw(
+      row,
+      undefined,
+      t.columns.map(
+        (col, i) =>
+          !repeat &&
+          !group &&
+          !!t.merge_columns?.includes(col) &&
+          values[i] === t.rows[index - 1]?.[i],
+      ),
+    )
+    repeat = false
+  }
+  pages.put(
+    flow,
+    `<path d="M${flow.x} ${flow.y}h${flow.width}" stroke="#797f85" stroke-width=".7"/>`,
+  )
+  flow.y += 5
+  for (const note of t.notes ?? []) pages.lines(flow, plain(note), 8, 2)
+  flow.y += 5
+}
