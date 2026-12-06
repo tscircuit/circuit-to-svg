@@ -53,6 +53,9 @@
     "typescript": "^5.4.5",
     "vite-tsconfig-paths": "^5.0.1"
   },
+  "overrides": {
+    "circuit-json": "$circuit-json"
+  },
   "peerDependencies": {
     "@tscircuit/alphabet": "*",
     "@tscircuit/circuit-json-util": "*",
