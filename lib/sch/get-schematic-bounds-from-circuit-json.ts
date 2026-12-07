@@ -52,7 +52,19 @@ export function getSchematicBoundsFromCircuitJson(
     ) {
       updateBounds(item.center, { width: item.width, height: item.height }, 0)
     } else if (item.type === "schematic_component") {
-      updateBounds(item.center, item.size, 0)
+      const safeWidth =
+        typeof item.size?.width === "number" &&
+        Number.isFinite(item.size.width) &&
+        item.size.width >= 0
+          ? item.size.width
+          : 0
+      const safeHeight =
+        typeof item.size?.height === "number" &&
+        Number.isFinite(item.size.height) &&
+        item.size.height >= 0
+          ? item.size.height
+          : 0
+      updateBounds(item.center, { width: safeWidth, height: safeHeight }, 0)
     } else if (item.type === "schematic_port") {
       updateBounds(item.center, { width: portSize, height: portSize }, 0)
       if (
@@ -318,10 +330,14 @@ export function getSchematicBoundsFromCircuitJson(
         corner.x * Math.cos(rotation) - corner.y * Math.sin(rotation) + center.x
       const rotatedY =
         corner.x * Math.sin(rotation) + corner.y * Math.cos(rotation) + center.y
-      minX = Math.min(minX, rotatedX)
-      minY = Math.min(minY, rotatedY)
-      maxX = Math.max(maxX, rotatedX)
-      maxY = Math.max(maxY, rotatedY)
+      if (Number.isFinite(rotatedX)) {
+        minX = Math.min(minX, rotatedX)
+        maxX = Math.max(maxX, rotatedX)
+      }
+      if (Number.isFinite(rotatedY)) {
+        minY = Math.min(minY, rotatedY)
+        maxY = Math.max(maxY, rotatedY)
+      }
     }
   }
 }
