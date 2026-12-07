@@ -63,6 +63,20 @@ export function convertCircuitJsonToPcbStackupSvg(
   const crossSectionWidth = Math.max(520, viaSpans.length * 96 + 48)
   const layerTableX = crossSectionWidth + 128
   const diagramWidth = layerTableX + 660
+  const layerTableColumnXs = {
+    copperLayerNumber: layerTableX,
+    layerName: layerTableX + 42,
+    layerType: layerTableX + 204,
+    material: layerTableX + 340,
+    thickness: layerTableX + 612,
+  }
+  const viaSpanColumns = viaSpans.map((viaSpan, index) => ({
+    viaSpan,
+    x:
+      viaSpans.length === 1
+        ? 48 + crossSectionWidth / 2
+        : 48 + 64 + (index * (crossSectionWidth - 128)) / (viaSpans.length - 1),
+  }))
   const totalDielectricThicknessWeight = stackupLayers.reduce(
     (sum, layer) =>
       sum + (layer.layer_type === "dielectric" ? (layer.thickness ?? 1) : 0),
@@ -129,20 +143,22 @@ export function convertCircuitJsonToPcbStackupSvg(
   ]
   children.push(
     ...[
-      ["#", 0],
-      ["Layer", 42],
-      ["Type", 170],
-      ["Material", 304],
-      [`Thk (${units})`, 612],
-    ].map(([label, offset]) =>
+      ["#", layerTableColumnXs.copperLayerNumber],
+      ["Layer", layerTableColumnXs.layerName],
+      ["Type", layerTableColumnXs.layerType],
+      ["Material", layerTableColumnXs.material],
+      [`Thk (${units})`, layerTableColumnXs.thickness],
+    ].map(([label, x]) =>
       createSvgText({
         textContent: String(label),
-        x: layerTableX + Number(offset),
+        x: Number(x),
         y: 24,
         attributes: {
           "font-size": "14",
           fill: "#77787b",
-          ...(offset === 612 ? { "text-anchor": "end" } : {}),
+          ...(x === layerTableColumnXs.thickness
+            ? { "text-anchor": "end" }
+            : {}),
         },
       }),
     ),
@@ -217,6 +233,15 @@ export function convertCircuitJsonToPcbStackupSvg(
               width: crossSectionWidth,
               height: rowHeight,
               isBottomFacing: index > stackupLayers.length / 2,
+              padCenterXs: viaSpanColumns.length
+                ? viaSpanColumns
+                    .filter(
+                      ({ viaSpan }) =>
+                        viaSpan.fromCopperLayerIndex <= copperLayerNumber &&
+                        viaSpan.toCopperLayerIndex >= copperLayerNumber,
+                    )
+                    .map(({ x }) => x)
+                : undefined,
             }),
           ]
         : []),
@@ -234,12 +259,12 @@ export function convertCircuitJsonToPcbStackupSvg(
       }),
       createSvgText({
         textContent: isCopperLayer ? String(++copperLayerNumber) : "—",
-        x: layerTableX,
+        x: layerTableColumnXs.copperLayerNumber,
         y: rowCenterY + 4,
       }),
       createSvgText({
         textContent: layerName,
-        x: layerTableX + 42,
+        x: layerTableColumnXs.layerName,
         y: rowCenterY + 4,
         attributes: {
           "font-weight": "400",
@@ -247,15 +272,15 @@ export function convertCircuitJsonToPcbStackupSvg(
       }),
       createSvgText({
         textContent: layerTypeLabel,
-        x: layerTableX + 170,
+        x: layerTableColumnXs.layerType,
         y: rowCenterY + 4,
       }),
       createSvgElement({
         tagName: "svg",
         attributes: {
-          x: formatNumber(layerTableX + 304),
+          x: formatNumber(layerTableColumnXs.material),
           y: formatNumber(y),
-          width: "190",
+          width: "150",
           height: formatNumber(rowHeight),
         },
         children: [
@@ -280,7 +305,7 @@ export function convertCircuitJsonToPcbStackupSvg(
           thicknessMm: layer.thickness,
           units,
         }),
-        x: layerTableX + 612,
+        x: layerTableColumnXs.thickness,
         y: rowCenterY + 4,
         attributes: {
           "text-anchor": "end",
@@ -371,7 +396,7 @@ export function convertCircuitJsonToPcbStackupSvg(
     }),
     createSvgText({
       textContent: "Total",
-      x: layerTableX + 304,
+      x: layerTableColumnXs.material,
       y: rowY + 30,
       attributes: {
         fill: "#77787b",
@@ -382,7 +407,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         thicknessMm: totalThickness,
         units,
       }),
-      x: layerTableX + 612,
+      x: layerTableColumnXs.thickness,
       y: rowY + 30,
       attributes: {
         class: "stackup-total-thickness",
@@ -395,7 +420,7 @@ export function convertCircuitJsonToPcbStackupSvg(
   const copperLayerRows = stackupLayerRows.filter(
     (stackupLayerRow) => stackupLayerRow.layer.layer_type === "copper",
   )
-  viaSpans.forEach((viaSpan, index) => {
+  viaSpanColumns.forEach(({ viaSpan, x }) => {
     const viaTypeLabel = {
       through: "Through",
       blind: "Blind",
@@ -405,10 +430,6 @@ export function convertCircuitJsonToPcbStackupSvg(
     const lastCopperRow = copperLayerRows[viaSpan.toCopperLayerIndex]!
     const y1 = firstCopperRow.y
     const y2 = lastCopperRow.y + lastCopperRow.height
-    const x =
-      48 +
-      64 +
-      (index * (crossSectionWidth - 128)) / Math.max(1, viaSpans.length - 1)
     const isViaSpanSelected = viaSpan.pcb_via_ids.includes(
       options.selectedPcbViaId ?? "",
     )

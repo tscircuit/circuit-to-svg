@@ -214,6 +214,43 @@ test("six-layer physical stack with selected dielectric", async () => {
     Number(bottom.y) + Number(bottom.height),
     4,
   )
+  const viaBarrels = parseSync(svg)
+    .children.filter((node) => node.attributes.class === "stackup-via-span")
+    .map(
+      (node) =>
+        node.children.find((child) => child.name === "rect")!.attributes,
+    )
+  for (const group of groups.filter(
+    (node) => node.attributes["data-layer-type"] === "copper",
+  )) {
+    const band = group.children.find(
+      (node) => node.attributes.class === "stackup-layer-band",
+    )!.attributes
+    const copperPads = group.children
+      .find((node) => node.attributes.class === "stackup-copper-profile")!
+      .children.filter((node) => node.name === "path")
+    const crossingViaBarrels = viaBarrels.filter(
+      (barrel) =>
+        Number(barrel.y) <= Number(band.y) &&
+        Number(barrel.y) + Number(barrel.height) >=
+          Number(band.y) + Number(band.height),
+    )
+    expect(copperPads).toHaveLength(crossingViaBarrels.length)
+    for (const [index, pad] of copperPads.entries()) {
+      const padXs = [...pad.attributes.d!.matchAll(/[ML](-?[\d.]+)/g)].map(
+        (match) => Number(match[1]),
+      )
+      const barrel = crossingViaBarrels[index]!
+      expect((Math.min(...padXs) + Math.max(...padXs)) / 2).toBeCloseTo(
+        Number(barrel.x) + Number(barrel.width) / 2,
+        4,
+      )
+      expect(Math.min(...padXs)).toBeLessThan(Number(barrel.x))
+      expect(Math.max(...padXs)).toBeGreaterThan(
+        Number(barrel.x) + Number(barrel.width),
+      )
+    }
+  }
 })
 
 test("two-layer construction and total thickness", async () => {
@@ -227,6 +264,17 @@ test("two-layer construction and total thickness", async () => {
       (node) => node.attributes.class === "stackup-total-thickness",
     )!.children[0]?.value,
   ).toBe("1.6000")
+  const topBand = root.children
+    .find((node) => node.attributes["data-layer"] === "top")!
+    .children.find(
+      (node) => node.attributes.class === "stackup-layer-band",
+    )!.attributes
+  const viaBarrel = root.children
+    .find((node) => node.attributes.class === "stackup-via-span")!
+    .children.find((node) => node.name === "rect")!.attributes
+  expect(Number(viaBarrel.x) + Number(viaBarrel.width) / 2).toBe(
+    Number(topBand.x) + Number(topBand.width) / 2,
+  )
   for (const group of root.children.filter(
     (node) => node.attributes.class === "stackup-layer",
   )) {

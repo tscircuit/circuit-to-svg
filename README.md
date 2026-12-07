@@ -164,88 +164,24 @@ const schematicSvg = convertCircuitJsonToSchematicSvg(circuitJson, {
 
 `convertCircuitJsonToPcbStackupSvg(circuitJson: AnyCircuitElement[], options?: PcbStackupSvgOptions): string`
 
-Renders a top-to-bottom cross-section beside an aligned layer table, inspired by
-the [Altium viewer's stackup view](https://my.altium.com/altium-365/getting-started/layer-stackup).
-Copper, core/prepreg dielectrics, and solder mask come from the selected board's
-`pcb_stackup` record. Hover a layer or via span for details and highlighting.
-The tall cross-section and table share their vertical layout: every layer aligns
-with its row through a horizontal leader. The viewer example scrolls to keep the
-diagram readable. The table's stackup total sums physical layer thicknesses,
-independently of the nominal board thickness, and shows `—` if any layer thickness
-is unknown.
-The SVG contains the diagram and table. The embedding viewer owns its heading,
-board-info panel, toolbar, pan/zoom, and selection state, as with the PCB SVG.
-Drawing helpers remain internal. The embedding viewer can read the original
-Circuit JSON records for its board summary and use SVG metadata for selection.
+Renders the selected board's `pcb_stackup` as a cross-section with a layer table
+and via spans. Thin layers are enlarged for readability.
 
 ```typescript
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
 
 const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
-  title: 'PCB layer stackup',
-  units: 'mm',
-  selectedLayerIndex: 4,
+  units: 'mm', // or 'mil'
 })
 ```
 
-![Six-layer physical stackup with selected core](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
+![PCB layer stackup](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
 
-The tests and interactive example use small, illustrative Circuit JSON objects
-written directly against the existing schema. They require no native CAD files,
-converters, downloads, or generated board assets.
-
-### Options
-
-- `pcbBoardId` – select a board in a panel; defaults to the first board.
-- `width` / `height` – output size in pixels; defaults to width `1200` and a
-  content-derived height. Supplying one dimension preserves the aspect ratio;
-  supplying both fits the diagram within those bounds.
-- `title` – accessible SVG title; the viewer renders its visible heading.
-- `backgroundColor` – canvas and drill-opening color; defaults to `"#e8e8ea"`.
-- `units` – `"mm"` (default) or `"mil"` for all thickness labels.
-- `selectedLayerIndex` – highlight a zero-based physical layer index, including
-  dielectric and solder mask layers.
-- `selectedPcbViaId` – highlight the span containing this board's via.
-- `shouldInferStackup` – explicitly infer drawing layers from `num_layers` when
-  `pcb_stackup` is absent. Defaults to `false`; a missing physical stackup throws.
-- `includeVersion` – include `data-circuit-to-svg-version` on the root SVG.
-
-Via columns group actual board-owned `pcb_via` records by drill span, with
-through, blind, and buried counts. Explicit drill bounds take precedence over
-legacy `from_layer` / `to_layer`, followed by the outermost entries in `layers`.
-`through_hole: true` supplies the outer board layers when drill bounds are absent.
-Columns illustrate spans, not XY positions or drill diameters. Thin layers are
-enlarged; the diagram is not a dimensionally scaled manufacturing drawing.
-Etched copper profiles are schematic illustrations, not sampled trace positions.
-
-Physical rendering requires a `pcb_stackup` record. A caller can explicitly pass
-`shouldInferStackup: true` to infer copper ordering from `num_layers` and place
-an unspecified dielectric between adjacent copper layers. This separate
-inference path shows unknown thicknesses as `—` and does not invent copper
-weights, solder mask, or core/prepreg construction. Inference rejects boards
-that already provide a physical stackup. A six-layer example with its physical
-stackup record withheld demonstrates this opt-in mode:
-
-![Six-layer board with physical stackup withheld](./tests/pcb-stackup/__snapshots__/inferred-six-layer.snap.svg)
-
-The SVG has native hover tooltips and CSS highlighting scoped to its
-`pcb-stackup-svg` root class. Layer groups
-retain `data-stackup-layer-index`, `data-layer-type`, `data-layer` (copper), and
-`data-thickness-mm` (when known). Via groups retain `data-from-layer`,
-`data-to-layer`, `data-via-kind`, and JSON-encoded `data-pcb-via-ids`. An embedding
-viewer can use these attributes with the selection options; see the interactive
-[Cosmos example](./examples/pcb/pcb-stackup.fixture.tsx).
-Inline the returned SVG to receive layer/via events and place it inside the
-viewer's pan/zoom surface. Its `viewBox` remains in diagram coordinates when
-`width` and `height` change, so resizing does not change selection identifiers.
-An `<img>` embed displays the drawing but does not expose its layer/via DOM to
-the host viewer. Accessible descriptions and `data-stackup-inferred` identify
-inferred construction; viewers can surface that status in their board-info UI.
-
-Missing boards, duplicate stackups or copper layers, invalid layer thicknesses,
-unresolvable via spans, and invalid selections throw errors. Unrelated boards'
-stackups and vias are ignored. Callers supply Circuit JSON with
-physical construction data when available.
+Use `pcbBoardId` to select a board and `width` / `height` to size the SVG.
+`selectedLayerIndex` and `selectedPcbViaId` control highlighting; see the
+[interactive example](./examples/pcb/pcb-stackup.fixture.tsx) for selection.
+A missing `pcb_stackup` throws unless `shouldInferStackup: true` is supplied;
+inferred thicknesses are unknown and display as `—`.
 
 ## convertCircuitJsonToPcbSvg
 

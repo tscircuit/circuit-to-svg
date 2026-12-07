@@ -70,25 +70,24 @@ export function createCopperProfile({
   width,
   height,
   isBottomFacing,
+  padCenterXs = Array.from(
+    { length: 7 },
+    (_, padIndex) => x + 34 + (padIndex * (width - 68)) / 6,
+  ),
 }: {
   x: number
   y: number
   width: number
   height: number
   isBottomFacing: boolean
+  padCenterXs?: number[]
 }): SvgObject {
   const baseY = isBottomFacing ? y + height : y
   const tipY = isBottomFacing ? y : y + height
   const shoulderY = isBottomFacing ? baseY - 2 : baseY + 2
-  const copperTrapezoidPaths = Array.from(
-    { length: 7 },
-    (_, trapezoidIndex) => {
-      const centerX = x + 34 + (trapezoidIndex * (width - 68)) / 6
-      return `M${formatNumber(centerX - 10)} ${formatNumber(shoulderY)} L${formatNumber(centerX + 10)} ${formatNumber(shoulderY)} L${formatNumber(centerX + 16)} ${formatNumber(tipY)} L${formatNumber(centerX - 16)} ${formatNumber(tipY)} Z`
-    },
-  ).join(" ")
   return createSvgElement({
     tagName: "g",
+    attributes: { class: "stackup-copper-profile" },
     children: [
       createSvgRect({
         x,
@@ -97,15 +96,18 @@ export function createCopperProfile({
         height: 2,
         attributes: { fill: "#c6a668" },
       }),
-      createSvgElement({
-        tagName: "path",
-        attributes: {
-          d: copperTrapezoidPaths,
-          fill: "#c6a668",
-          stroke: "#9e8753",
-          "stroke-width": "0.6",
-        },
-      }),
+      ...padCenterXs.map((centerX) =>
+        createSvgElement({
+          tagName: "path",
+          attributes: {
+            class: "stackup-copper-pad",
+            d: `M${formatNumber(centerX - 24)} ${formatNumber(shoulderY)} L${formatNumber(centerX + 24)} ${formatNumber(shoulderY)} L${formatNumber(centerX + 30)} ${formatNumber(tipY)} L${formatNumber(centerX - 30)} ${formatNumber(tipY)} Z`,
+            fill: "#c6a668",
+            stroke: "#9e8753",
+            "stroke-width": "0.6",
+          },
+        }),
+      ),
     ],
   })
 }
