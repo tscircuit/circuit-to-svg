@@ -1,14 +1,22 @@
-import type { DatasheetBlock, DatasheetContent } from "circuit-json"
+import type { DatasheetBlock } from "circuit-json"
 import { convertCircuitJsonToSchematicSvg } from "../sch/convert-circuit-json-to-schematic-svg"
-import { escape, plot, pinDiagram } from "./draw"
+import { childrenOfType } from "./records"
+import { escape, plot, pinDiagram, type PinRow } from "./draw"
 import { equationSvg } from "./equation"
 import type { Flow, Pages } from "./pages"
 import { anchor, assetHref, plain } from "./text"
 import { drawTable } from "./table"
 
 type Figure = Extract<
-  DatasheetContent,
-  { kind: "plot" | "schematic" | "image" | "pinout" | "equation" }
+  DatasheetBlock,
+  {
+    type:
+      | "datasheet_block_plot"
+      | "datasheet_block_schematic"
+      | "datasheet_block_image"
+      | "datasheet_block_pinout"
+      | "datasheet_block_equation"
+  }
 >
 const printColors = {
   background: "white",
@@ -32,35 +40,46 @@ function fitVector(svg: string) {
 export function drawFigure(
   pages: Pages,
   flow: Flow,
-  block: DatasheetBlock,
   c: Figure,
+  kids: DatasheetBlock[],
+  id: string,
 ) {
   const page = pages.pages[flow.page]!
   let width = flow.width
   let ratio = 1.8
   let href: string
   let alt: string
-  if (c.kind === "equation") {
+  let pins: PinRow[] = []
+  if (c.type === "datasheet_block_equation") {
     const svg = equationSvg(c.latex)
     const box = /viewBox="([^"]+)"/.exec(svg)?.[1]?.split(/\s+/).map(Number)
     ratio = box ? box[2]! / box[3]! : 4
     width = Math.min(flow.width - 35, ratio * 24)
     href = fitVector(svg)
     alt = c.alt
-  } else if (c.kind === "plot") {
-    href = fitVector(plot(c, anchor(block.datasheet_block_id)))
+  } else if (c.type === "datasheet_block_plot") {
+    const series = childrenOfType(kids, "datasheet_block_plot_series")
+    if (!series.length) throw new Error("A datasheet plot needs a series")
+    href = fitVector(plot({ ...c, series }, anchor(id)))
     ratio = c.legend?.startsWith("top")
       ? 235 / 179
-      : 408 / (230 + c.series.length * 15)
+      : 408 / (230 + series.length * 15)
     width = Math.min(width, 350)
     alt = c.caption
-  } else if (c.kind === "pinout") {
-    const svg = pinDiagram(c)
+  } else if (c.type === "datasheet_block_pinout") {
+    pins = childrenOfType(kids, "datasheet_block_pin").map((p) => [
+      p.pin_number,
+      p.pin_name,
+      p.electrical_type,
+      p.description,
+    ])
+    if (pins.length < 2) throw new Error("A pinout needs at least two pins")
+    const svg = pinDiagram({ ...c, pins })
     const dims = /viewBox="([^"]+)"/.exec(svg)![1]!.split(" ").map(Number)
     ratio = dims[2]! / dims[3]!
     width = Math.min(
       width,
-      ratio * Math.max(90, Math.ceil(c.pins.length / 2) * 14 + 42),
+      ratio * Math.max(90, Math.ceil(pins.length / 2) * 14 + 42),
     )
     alt = c.caption
     href = fitVector(svg)
@@ -70,23 +89,34 @@ export function drawFigure(
       c.size === "compact" ? 175 : c.size === "regular" ? 330 : width,
     )
     alt = c.alt
-    if (c.kind === "image") href = c.src
+    if (c.type === "datasheet_block_image") href = c.src
     else {
-      const v = c.viewport
+      const elements = childrenOfType(
+        kids,
+        "datasheet_block_schematic_element",
+      ).map((row) => row.element)
+      if (!elements.length)
+        throw new Error("A datasheet schematic needs native elements")
+      const v =
+        c.viewport_min_x !== undefined &&
+        c.viewport_max_x !== undefined &&
+        c.viewport_min_y !== undefined &&
+        c.viewport_max_y !== undefined
+          ? {
+              minX: c.viewport_min_x,
+              minY: c.viewport_min_y,
+              maxX: c.viewport_max_x,
+              maxY: c.viewport_max_y,
+            }
+          : undefined
       ratio =
-        c.aspect_ratio ??
-        (v ? (v.max_x - v.min_x) / (v.max_y - v.min_y) : 5 / 3)
+        c.aspect_ratio ?? (v ? (v.maxX - v.minX) / (v.maxY - v.minY) : 5 / 3)
       href = fitVector(
-        convertCircuitJsonToSchematicSvg(c.circuit_json, {
+        convertCircuitJsonToSchematicSvg(elements, {
           width: 800,
           height: 800 / ratio,
           includeVersion: false,
-          viewport: v && {
-            minX: v.min_x,
-            minY: v.min_y,
-            maxX: v.max_x,
-            maxY: v.max_y,
-          },
+          viewport: v,
           colorOverrides: { schematic: printColors },
           css: `text:not([font-weight]) { font-weight: ${c.label_weight ?? "normal"}; }`,
         }),
@@ -102,17 +132,17 @@ export function drawFigure(
     flow,
     `<image x="${flow.x + (flow.width - width) / 2}" y="${flow.y}" width="${width}" height="${height}" xlink:href="${assetHref(href)}"><title>${escape(alt)}</title></image>`,
   )
-  if (c.kind === "equation" && block.number)
+  if (c.type === "datasheet_block_equation" && c.number)
     pages.put(
       flow,
-      `<text x="${flow.x + flow.width}" y="${flow.y + height / 2 + 3}" text-anchor="end" font-size="10">(${escape(block.number)})</text>`,
+      `<text x="${flow.x + flow.width}" y="${flow.y + height / 2 + 3}" text-anchor="end" font-size="10">(${escape(c.number)})</text>`,
     )
   flow.y += height + 5
   if ("caption" in c && c.caption)
     pages.lines(
       flow,
       plain(
-        [block.number && `Figure ${block.number}.`, c.caption]
+        [c.number && `Figure ${c.number}.`, c.caption]
           .filter(Boolean)
           .join(" "),
         "strong",
@@ -120,11 +150,10 @@ export function drawFigure(
       9,
       8,
     )
-  if (c.kind === "pinout" && c.show_table)
+  if (c.type === "datasheet_block_pinout" && c.show_table)
     drawTable(pages, flow, {
-      kind: "table",
       columns: ["Pin", "Name", "Type", "Function"],
-      rows: [...c.pins].sort(([a], [b]) => a - b),
+      rows: [...pins].sort(([a], [b]) => a - b),
       widths: [1, 2, 2, 5],
     })
 }

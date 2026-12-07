@@ -1,4 +1,23 @@
-import type { DatasheetTable } from "circuit-json"
+import type {
+  DatasheetBlockTable,
+  DatasheetBlockTableRow,
+  DatasheetBlockTableColumnGroup,
+} from "circuit-json"
+
+type DatasheetTable = Pick<
+  DatasheetBlockTable,
+  | "caption"
+  | "test_conditions"
+  | "columns"
+  | "widths"
+  | "min_row_height"
+  | "merge_columns"
+  | "notes"
+> & {
+  rows: DatasheetBlockTableRow["cells"][]
+  groups?: Pick<DatasheetBlockTableColumnGroup, "title" | "span">[]
+  row_groups?: { start: number; title: string }[]
+}
 import type { Flow, Pages } from "./pages"
 import { plain, textLine, wrapRuns } from "./text"
 

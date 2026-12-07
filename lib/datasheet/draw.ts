@@ -1,4 +1,8 @@
-import type { DatasheetContent } from "circuit-json"
+import type {
+  DatasheetBlockPinout,
+  DatasheetBlockPlot,
+  DatasheetBlockPlotSeries,
+} from "circuit-json"
 
 export function escape(value: string | number) {
   return String(value)
@@ -9,7 +13,8 @@ export function escape(value: string | number) {
     .replaceAll("'", "&#39;")
 }
 
-type Pinout = Extract<DatasheetContent, { kind: "pinout" }>
+export type PinRow = [number, string, string, string]
+type Pinout = DatasheetBlockPinout & { pins: PinRow[] }
 type PinDiagram = Pinout & { left: Pinout["pins"]; right: Pinout["pins"] }
 export function pinDiagram(pinout: Pinout) {
   const pins = [...pinout.pins].sort(([a], [b]) => a - b)
@@ -69,7 +74,7 @@ export function pinDiagram(pinout: Pinout) {
   return `<svg ${attributes} class="dip" width="${2 * halfWidth}pt" height="${height}pt" viewBox="${-halfWidth} 0 ${2 * halfWidth} ${height}"><g fill="#231f20" color="#231f20" font-family="Arial,sans-serif"><g text-anchor="middle" font-size="8" font-weight="bold">${legend}</g><rect x="-21.5" y="${top}" width="43" height="${bodyHeight}" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M-5 ${top}v4a5 5 0 0 0 10 0v-4" stroke="currentColor" stroke-width="1" fill="none"/><g font-size="9">${side(data.left, false)}${side(data.right, true)}</g></g></svg>`
 }
 
-type Plot = Extract<DatasheetContent, { kind: "plot" }>
+type Plot = DatasheetBlockPlot & { series: DatasheetBlockPlotSeries[] }
 export function plot(data: Plot, id: string) {
   if (data.legend === "top_left" || data.legend === "top_right")
     return insetPlot(data, id)
@@ -83,8 +88,8 @@ export function plot(data: Plot, id: string) {
     a: number,
     b: number,
   ) => a + ((value - lo) / (hi - lo)) * (b - a)
-  const x = (v: number) => project(v, data.x_axis.domain, left, right)
-  const y = (v: number) => project(v, data.y_axis.domain, bottom, top)
+  const x = (v: number) => project(v, data.x_domain, left, right)
+  const y = (v: number) => project(v, data.y_domain, bottom, top)
   const colors = ["#194d78", "#a13828", "#23705a", "#76528c"]
   const label = (n: number) => String(Number(n.toPrecision(6)))
   const legend = data.series
@@ -94,11 +99,11 @@ export function plot(data: Plot, id: string) {
     )
     .join("")
   return `<svg role="img" aria-label="${escape(data.caption)}" viewBox="0 0 408 ${230 + data.series.length * 15}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${escape(id)}-plot"><rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}"/></clipPath></defs><g font-family="sans-serif" font-size="10" fill="#26313a">
-${data.x_axis.ticks.map((n) => `<path d="M${x(n)} ${top}V${bottom}" stroke="#d9dee1"/><text x="${x(n)}" y="${bottom + 15}" text-anchor="middle">${label(n)}</text>`).join("")}
-${data.y_axis.ticks.map((n) => `<path d="M${left} ${y(n)}H${right}" stroke="#d9dee1"/><text x="${left - 7}" y="${y(n) + 3}" text-anchor="end">${label(n)}</text>`).join("")}
+${data.x_ticks.map((n) => `<path d="M${x(n)} ${top}V${bottom}" stroke="#d9dee1"/><text x="${x(n)}" y="${bottom + 15}" text-anchor="middle">${label(n)}</text>`).join("")}
+${data.y_ticks.map((n) => `<path d="M${left} ${y(n)}H${right}" stroke="#d9dee1"/><text x="${left - 7}" y="${y(n) + 3}" text-anchor="end">${label(n)}</text>`).join("")}
 <path d="M${left} ${top}V${bottom}H${right}" fill="none" stroke="#26313a"/>
 ${data.series.map((s, i) => `<polyline clip-path="url(#${escape(id)}-plot)" points="${s.points.map(([v, w]) => `${x(v).toFixed(3)},${y(w).toFixed(3)}`).join(" ")}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="2"/>`).join("")}
-<text x="221" y="204" text-anchor="middle">${escape(data.x_axis.label)}</text><text transform="translate(14 93) rotate(-90)" text-anchor="middle">${escape(data.y_axis.label)}</text>${legend}</g></svg>`
+<text x="221" y="204" text-anchor="middle">${escape(data.x_label)}</text><text transform="translate(14 93) rotate(-90)" text-anchor="middle">${escape(data.y_label)}</text>${legend}</g></svg>`
 }
 
 /** A chart with its legend inside the axes fits groups of two or more plots per row. */
@@ -113,8 +118,8 @@ function insetPlot(data: Plot, id: string) {
     a: number,
     b: number,
   ) => a + ((v - lo) / (hi - lo)) * (b - a)
-  const x = (v: number) => project(v, data.x_axis.domain, left, right)
-  const y = (v: number) => project(v, data.y_axis.domain, bottom, top)
+  const x = (v: number) => project(v, data.x_domain, left, right)
+  const y = (v: number) => project(v, data.y_domain, bottom, top)
   const colors = ["#111111", "#c21b23", "#175766", "#00a8b7", "#825e99"]
   const clip = escape(id) + "-axes"
   const ticks = (n: number) => String(Number(n.toPrecision(5)))
@@ -137,9 +142,9 @@ function insetPlot(data: Plot, id: string) {
     )
     .join("")
   return `<svg role="img" aria-label="${escape(data.caption)}" viewBox="0 0 235 179" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${clip}"><rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}"/></clipPath></defs><g font-family="Arial,sans-serif" font-size="8" fill="#111">
-    ${data.x_axis.ticks.map((t) => `<path d="M${x(t)} ${top}V${bottom}" stroke="#666" stroke-width=".45"/><text x="${x(t)}" y="${bottom + 10}" text-anchor="middle">${ticks(t)}</text>`).join("")}
-    ${data.y_axis.ticks.map((t) => `<path d="M${left} ${y(t)}H${right}" stroke="#666" stroke-width=".45"/><text x="${left - 4}" y="${y(t) + 2.5}" text-anchor="end">${ticks(t)}</text>`).join("")}
+    ${data.x_ticks.map((t) => `<path d="M${x(t)} ${top}V${bottom}" stroke="#666" stroke-width=".45"/><text x="${x(t)}" y="${bottom + 10}" text-anchor="middle">${ticks(t)}</text>`).join("")}
+    ${data.y_ticks.map((t) => `<path d="M${left} ${y(t)}H${right}" stroke="#666" stroke-width=".45"/><text x="${left - 4}" y="${y(t) + 2.5}" text-anchor="end">${ticks(t)}</text>`).join("")}
     <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" fill="none" stroke="#222" stroke-width=".75"/>${strokes}
     <rect x="${legendLeft}" y="8" width="${legendWidth}" height="${data.series.length * 9 + 3}" fill="#fff" fill-opacity=".91"/>${legend}
-    <text x="133" y="173" text-anchor="middle">${escape(data.x_axis.label)}</text><text transform="translate(9 80) rotate(-90)" text-anchor="middle">${escape(data.y_axis.label)}</text></g></svg>`
+    <text x="133" y="173" text-anchor="middle">${escape(data.x_label)}</text><text transform="translate(9 80) rotate(-90)" text-anchor="middle">${escape(data.y_label)}</text></g></svg>`
 }

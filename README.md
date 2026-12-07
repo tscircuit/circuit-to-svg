@@ -407,7 +407,7 @@ const solderPasteMaskSvg = convertCircuitJsonToSolderPasteMask(circuitJson, {
 
 ### Render an authored datasheet
 
-`convertCircuitJsonToDatasheetSvgs` returns one standalone SVG per printed page, in reading order. Regions and paper sizes use print points. Select a document by ID when the input contains several documents. Provide `pageHref` when exporting separate files with clickable cross-page references.
+`convertCircuitJsonToDatasheetSvgs` returns one standalone SVG per printed page, in reading order. Regions and paper sizes use print points. Select a document by ID when the input contains several documents. Provide `pageHref` when exporting separate files with clickable cross-page references. The [timer Circuit JSON example](tests/datasheet/timer.circuit.json) shows the document, tables, pins and native schematic rows.
 
 ```ts
 import { convertCircuitJsonToDatasheetSvgs } from "circuit-to-svg"

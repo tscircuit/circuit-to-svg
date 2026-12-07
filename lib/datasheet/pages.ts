@@ -1,6 +1,14 @@
-import type { DatasheetDocument, DatasheetInline } from "circuit-json"
+import type { DatasheetDocument } from "circuit-json"
 import { escape } from "./draw"
-import { anchor, assetHref, plain, textLine, webHref, wrapRuns } from "./text"
+import {
+  type DatasheetInline,
+  anchor,
+  assetHref,
+  plain,
+  textLine,
+  webHref,
+  wrapRuns,
+} from "./text"
 
 type Paper = "letter" | "a4" | "a4_landscape"
 const paperSizes: Record<Paper, [number, number]> = {
@@ -89,16 +97,16 @@ export class Pages {
     const d = this.document
     return this.pages.map((p, i) => {
       let logo = ""
-      if (d.logo) {
-        const img = `<image x="${margin}" y="18" width="112" height="24" preserveAspectRatio="xMinYMid meet" xlink:href="${assetHref(d.logo.src)}"><title>${escape(d.logo.alt)}</title></image>`
-        logo = d.logo.href
-          ? `<a href="${webHref(d.logo.href)}">${img}</a>`
+      if (d.logo_src && d.logo_alt) {
+        const img = `<image x="${margin}" y="18" width="112" height="24" preserveAspectRatio="xMinYMid meet" xlink:href="${assetHref(d.logo_src)}"><title>${escape(d.logo_alt)}</title></image>`
+        logo = d.logo_href
+          ? `<a href="${webHref(d.logo_href)}">${img}</a>`
           : img
       }
       const footer = [
         d.author,
-        d.source?.code,
-        d.source?.edition,
+        d.source_code,
+        d.source_edition,
         `Rev ${d.revision}`,
         d.date,
       ]
@@ -111,7 +119,7 @@ export class Pages {
         8,
         this.hrefFor,
       )
-      return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${p.width}pt" height="${p.height}pt" viewBox="0 0 ${p.width} ${p.height}" role="img" aria-labelledby="page-title"><title id="page-title">${escape(d.title)} — ${i + 1} / ${this.pages.length}</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial,Helvetica,sans-serif" fill="#1b2024">${logo}<text x="${p.width - margin}" y="35" text-anchor="end" font-size="12" font-weight="bold">${escape(p.title)}</text><path d="M${margin} 47H${p.width - margin} M${margin} ${p.height - 33}H${p.width - margin}" stroke="#535c63" stroke-width=".7"/>${p.drawings.join("")}${d.source ? `<a href="${webHref(d.source.url)}">${credit}</a>` : credit}<text x="${p.width - margin}" y="${p.height - 19}" text-anchor="end" font-size="8">${i + 1} / ${this.pages.length}</text></g></svg>`
+      return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${p.width}pt" height="${p.height}pt" viewBox="0 0 ${p.width} ${p.height}" role="img" aria-labelledby="page-title"><title id="page-title">${escape(d.title)} — ${i + 1} / ${this.pages.length}</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial,Helvetica,sans-serif" fill="#1b2024">${logo}<text x="${p.width - margin}" y="35" text-anchor="end" font-size="12" font-weight="bold">${escape(p.title)}</text><path d="M${margin} 47H${p.width - margin} M${margin} ${p.height - 33}H${p.width - margin}" stroke="#535c63" stroke-width=".7"/>${p.drawings.join("")}${d.source_url ? `<a href="${webHref(d.source_url)}">${credit}</a>` : credit}<text x="${p.width - margin}" y="${p.height - 19}" text-anchor="end" font-size="8">${i + 1} / ${this.pages.length}</text></g></svg>`
     })
   }
 }

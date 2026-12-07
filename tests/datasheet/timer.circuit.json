@@ -1,0 +1,563 @@
+[
+  {
+    "type": "datasheet_document",
+    "datasheet_document_id": "ds_timer",
+    "part": "NE555",
+    "title": "Precision timer",
+    "revision": "A",
+    "date": "2026-12-06",
+    "paper_size": "letter",
+    "section_numbering": "decimal"
+  },
+  {
+    "type": "datasheet_block_section",
+    "datasheet_block_section_id": "description",
+    "datasheet_document_id": "ds_timer",
+    "order": 0,
+    "number": "1",
+    "title": "Description",
+    "level": 1,
+    "start": "flow"
+  },
+  {
+    "type": "datasheet_block_paragraph",
+    "datasheet_block_paragraph_id": "overview",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "description",
+    "order": 0,
+    "tone": "body"
+  },
+  {
+    "type": "datasheet_block_text_run",
+    "datasheet_block_text_run_id": "overview/text_run/0",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "overview",
+    "order": 0,
+    "format": "plain",
+    "text": "Use the "
+  },
+  {
+    "type": "datasheet_block_text_run",
+    "datasheet_block_text_run_id": "overview/text_run/1",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "overview",
+    "order": 1,
+    "format": "strong",
+    "text": "RESET"
+  },
+  {
+    "type": "datasheet_block_text_run",
+    "datasheet_block_text_run_id": "overview/text_run/2",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "overview",
+    "order": 2,
+    "format": "plain",
+    "text": " input to hold the output low. See "
+  },
+  {
+    "type": "datasheet_block_text_run",
+    "datasheet_block_text_run_id": "overview/text_run/3",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "overview",
+    "order": 3,
+    "format": "ref",
+    "text": "Figure 1",
+    "target_datasheet_block_id": "pins"
+  },
+  {
+    "type": "datasheet_block_text_run",
+    "datasheet_block_text_run_id": "overview/text_run/4",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "overview",
+    "order": 4,
+    "format": "plain",
+    "text": " for the pin assignment."
+  },
+  {
+    "type": "datasheet_block_table",
+    "datasheet_block_table_id": "characteristics",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "description",
+    "order": 1,
+    "number": "1",
+    "caption": "Operating conditions",
+    "test_conditions": "Example values at room temperature",
+    "columns": [
+      "Symbol",
+      "Condition",
+      "Min",
+      "Max"
+    ],
+    "widths": [
+      1.2,
+      3,
+      1,
+      1
+    ],
+    "merge_columns": [
+      "Symbol"
+    ]
+  },
+  {
+    "type": "datasheet_block_table_row",
+    "datasheet_block_table_row_id": "characteristics/table_row/0",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "characteristics",
+    "order": 0,
+    "cells": [
+      "VCC",
+      "NE555 supply voltage (V)",
+      4.5,
+      16
+    ]
+  },
+  {
+    "type": "datasheet_block_table_row",
+    "datasheet_block_table_row_id": "characteristics/table_row/1",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "characteristics",
+    "order": 1,
+    "cells": [
+      "VCC",
+      "Recommended operating temperature (°C)",
+      0,
+      70
+    ]
+  },
+  {
+    "type": "datasheet_block_table_column_group",
+    "datasheet_block_table_column_group_id": "characteristics/table_column_group/2",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "characteristics",
+    "order": 2,
+    "title": "Parameter",
+    "span": 2
+  },
+  {
+    "type": "datasheet_block_table_column_group",
+    "datasheet_block_table_column_group_id": "characteristics/table_column_group/3",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "characteristics",
+    "order": 3,
+    "title": "Limits",
+    "span": 2
+  },
+  {
+    "type": "datasheet_block_equation",
+    "datasheet_block_equation_id": "supply",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "description",
+    "order": 2,
+    "number": "1",
+    "alt": "Pulse duration is about 1.1 RC",
+    "latex": "t_w \\approx 1.1 R C"
+  },
+  {
+    "type": "datasheet_block_pinout",
+    "datasheet_block_pinout_id": "pins",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "description",
+    "order": 3,
+    "number": "1",
+    "caption": "NE555, 8-pin package",
+    "view": "top",
+    "outline": "dip",
+    "package_labels": [
+      "PDIP"
+    ],
+    "show_table": true
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/0",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 0,
+    "pin_number": 1,
+    "pin_name": "GND",
+    "electrical_type": "Power",
+    "description": "Ground"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/1",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 1,
+    "pin_number": 2,
+    "pin_name": "TRIG",
+    "electrical_type": "Input",
+    "description": "Trigger"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/2",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 2,
+    "pin_number": 3,
+    "pin_name": "OUT",
+    "electrical_type": "Output",
+    "description": "Output"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/3",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 3,
+    "pin_number": 4,
+    "pin_name": "RESET",
+    "electrical_type": "Input",
+    "description": "Active-low reset"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/4",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 4,
+    "pin_number": 5,
+    "pin_name": "CONT",
+    "electrical_type": "Input",
+    "description": "Control voltage"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/5",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 5,
+    "pin_number": 6,
+    "pin_name": "THRES",
+    "electrical_type": "Input",
+    "description": "Threshold"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/6",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 6,
+    "pin_number": 7,
+    "pin_name": "DISCH",
+    "electrical_type": "Output",
+    "description": "Discharge"
+  },
+  {
+    "type": "datasheet_block_pin",
+    "datasheet_block_pin_id": "pins/pin/7",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "pins",
+    "order": 7,
+    "pin_number": 8,
+    "pin_name": "VCC",
+    "electrical_type": "Power",
+    "description": "Positive supply"
+  },
+  {
+    "type": "datasheet_block_page",
+    "datasheet_block_page_id": "plots",
+    "datasheet_document_id": "ds_timer",
+    "order": 1,
+    "paper_size": "a4_landscape",
+    "running_title": "Timing example"
+  },
+  {
+    "type": "datasheet_block_columns",
+    "datasheet_block_columns_id": "two-figures",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "plots",
+    "order": 0
+  },
+  {
+    "type": "datasheet_block_plot",
+    "datasheet_block_plot_id": "curve",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "two-figures",
+    "order": 0,
+    "number": "2",
+    "caption": "Capacitor charging toward the supply",
+    "legend": "top_left",
+    "x_label": "Time (RC)",
+    "x_domain": [
+      0,
+      4
+    ],
+    "x_ticks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "y_label": "Voltage (V)",
+    "y_domain": [
+      0,
+      5
+    ],
+    "y_ticks": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  {
+    "type": "datasheet_block_plot_series",
+    "datasheet_block_plot_series_id": "curve/plot_series/0",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "curve",
+    "order": 0,
+    "name": "5 V supply",
+    "points": [
+      [
+        0,
+        0
+      ],
+      [
+        0.5,
+        1.97
+      ],
+      [
+        1,
+        3.16
+      ],
+      [
+        1.5,
+        3.88
+      ],
+      [
+        2,
+        4.32
+      ],
+      [
+        3,
+        4.75
+      ],
+      [
+        4,
+        4.91
+      ]
+    ]
+  },
+  {
+    "type": "datasheet_block_schematic",
+    "datasheet_block_schematic_id": "reset-network",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "two-figures",
+    "order": 1,
+    "number": "3",
+    "size": "regular",
+    "caption": "Reset input pull-up",
+    "alt": "One resistor between the supply and RESET",
+    "aspect_ratio": 1.8,
+    "viewport_min_x": -2.5,
+    "viewport_max_x": 2.5,
+    "viewport_min_y": -1.4,
+    "viewport_max_y": 1.4
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/0",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 0,
+    "element": {
+      "type": "source_port",
+      "source_port_id": "source_port_0",
+      "name": "pin1",
+      "pin_number": 1,
+      "port_hints": [
+        "pin1",
+        "anode",
+        "pos",
+        "left",
+        "1"
+      ],
+      "source_component_id": "source_component_0"
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/1",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 1,
+    "element": {
+      "type": "source_port",
+      "source_port_id": "source_port_1",
+      "name": "pin2",
+      "pin_number": 2,
+      "port_hints": [
+        "pin2",
+        "cathode",
+        "neg",
+        "right",
+        "2"
+      ],
+      "source_component_id": "source_component_0"
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/2",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 2,
+    "element": {
+      "type": "source_component",
+      "source_component_id": "source_component_0",
+      "ftype": "simple_resistor",
+      "name": "R1",
+      "resistance": 10000,
+      "display_resistance": "10kΩ",
+      "are_pins_interchangeable": true
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/3",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 3,
+    "element": {
+      "type": "schematic_component",
+      "schematic_component_id": "schematic_component_0",
+      "center": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 0.6,
+        "height": 0.65
+      },
+      "source_component_id": "source_component_0",
+      "is_box_with_pins": true,
+      "symbol_name": "boxresistor_right",
+      "symbol_display_value": "10kΩ"
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/4",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 4,
+    "element": {
+      "type": "schematic_port",
+      "schematic_port_id": "schematic_port_0",
+      "schematic_component_id": "schematic_component_0",
+      "center": {
+        "x": -0.3,
+        "y": 0
+      },
+      "source_port_id": "source_port_0",
+      "facing_direction": "left",
+      "distance_from_component_edge": 0.4,
+      "pin_number": 1,
+      "display_pin_label": "anode",
+      "is_connected": false
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/5",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 5,
+    "element": {
+      "type": "schematic_port",
+      "schematic_port_id": "schematic_port_1",
+      "schematic_component_id": "schematic_component_0",
+      "center": {
+        "x": 0.3,
+        "y": 0
+      },
+      "source_port_id": "source_port_1",
+      "facing_direction": "right",
+      "distance_from_component_edge": 0.4,
+      "pin_number": 2,
+      "display_pin_label": "cathode",
+      "is_connected": false
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/6",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 6,
+    "element": {
+      "type": "schematic_line",
+      "schematic_line_id": "left",
+      "x1": -1.55,
+      "y1": 0,
+      "x2": -0.3,
+      "y2": 0,
+      "color": "#242424",
+      "is_dashed": false,
+      "stroke_width": 0.035
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/7",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 7,
+    "element": {
+      "type": "schematic_line",
+      "schematic_line_id": "right",
+      "x1": 0.3,
+      "y1": 0,
+      "x2": 1.55,
+      "y2": 0,
+      "color": "#242424",
+      "is_dashed": false,
+      "stroke_width": 0.035
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/8",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 8,
+    "element": {
+      "type": "schematic_text",
+      "schematic_text_id": "vcc",
+      "text": "VCC",
+      "position": {
+        "x": -1.55,
+        "y": 0.22
+      },
+      "anchor": "center",
+      "rotation": 0,
+      "font_size": 0.2,
+      "color": "#222"
+    }
+  },
+  {
+    "type": "datasheet_block_schematic_element",
+    "datasheet_block_schematic_element_id": "reset-network/schematic_element/9",
+    "datasheet_document_id": "ds_timer",
+    "parent_datasheet_block_id": "reset-network",
+    "order": 9,
+    "element": {
+      "type": "schematic_text",
+      "schematic_text_id": "reset",
+      "text": "RESET",
+      "position": {
+        "x": 1.55,
+        "y": 0.22
+      },
+      "anchor": "center",
+      "rotation": 0,
+      "font_size": 0.2,
+      "color": "#222"
+    }
+  }
+]

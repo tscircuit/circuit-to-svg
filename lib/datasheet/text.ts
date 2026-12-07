@@ -1,5 +1,16 @@
-import type { DatasheetInline } from "circuit-json"
 import { escape } from "./draw"
+import type { DatasheetBlockTextRun } from "circuit-json"
+type TextFields<T> = T extends DatasheetBlockTextRun
+  ? Omit<
+      T,
+      | "type"
+      | "datasheet_block_text_run_id"
+      | "datasheet_document_id"
+      | "parent_datasheet_block_id"
+      | "order"
+    >
+  : never
+export type DatasheetInline = TextFields<DatasheetBlockTextRun>
 
 export function assetHref(src: string) {
   if (
@@ -43,7 +54,7 @@ export function wrapRuns(runs: DatasheetInline[], width: number, size: number) {
   }
   function append(run: DatasheetInline, text: string) {
     lines[lines.length - 1]!.push({ ...run, text })
-    used += advance(text, size, run.kind === "code")
+    used += advance(text, size, run.format === "code")
   }
   for (const run of runs) {
     for (const token of run.text
@@ -54,16 +65,16 @@ export function wrapRuns(runs: DatasheetInline[], width: number, size: number) {
         continue
       }
       const whitespace = !token.trim()
-      if (!used && whitespace && run.kind !== "code") continue
-      const length = advance(token, size, run.kind === "code")
+      if (!used && whitespace && run.format !== "code") continue
+      const length = advance(token, size, run.format === "code")
       if (used && used + length > width) {
         newline()
-        if (whitespace && run.kind !== "code") continue
+        if (whitespace && run.format !== "code") continue
       }
       if (length <= width) append(run, token)
       else
         for (const char of token) {
-          if (used && used + advance(char, size, run.kind === "code") > width)
+          if (used && used + advance(char, size, run.format === "code") > width)
             newline()
           append(run, char)
         }
@@ -73,9 +84,9 @@ export function wrapRuns(runs: DatasheetInline[], width: number, size: number) {
 }
 export function plain(
   text: string,
-  kind: "plain" | "strong" | "code" = "plain",
+  format: "plain" | "strong" | "code" = "plain",
 ): DatasheetInline[] {
-  return [{ kind, text }]
+  return [{ format, text }]
 }
 export function textLine(
   runs: DatasheetInline[],
@@ -86,7 +97,7 @@ export function textLine(
 ) {
   const parts = runs.map((run) => {
     const value = escape(run.text)
-    switch (run.kind) {
+    switch (run.format) {
       case "ref":
         return `<a href="${escape(hrefFor(run.target_datasheet_block_id))}" fill="#244b70">${value}</a>`
       case "link":
@@ -99,7 +110,7 @@ export function textLine(
         return `<tspan font-family="monospace">${value}</tspan>`
       case "sub":
       case "sup":
-        return `<tspan baseline-shift="${run.kind === "sub" ? "sub" : "super"}" font-size="75%">${value}</tspan>`
+        return `<tspan baseline-shift="${run.format === "sub" ? "sub" : "super"}" font-size="75%">${value}</tspan>`
       default:
         return value
     }
