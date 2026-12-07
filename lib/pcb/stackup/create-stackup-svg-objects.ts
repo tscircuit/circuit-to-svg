@@ -70,21 +70,25 @@ export function createCopperProfile({
   width,
   height,
   isBottomFacing,
-  padCenterXs = Array.from(
-    { length: 7 },
-    (_, padIndex) => x + 34 + (padIndex * (width - 68)) / 6,
-  ),
+  padCenterXs,
 }: {
   x: number
   y: number
   width: number
   height: number
   isBottomFacing: boolean
-  padCenterXs?: number[]
+  padCenterXs: number[]
 }): SvgObject {
   const baseY = isBottomFacing ? y + height : y
   const tipY = isBottomFacing ? y : y + height
   const shoulderY = isBottomFacing ? baseY - 2 : baseY + 2
+  const traceCount = Math.max(2, Math.floor(width / 96))
+  const traceCenterXs = Array.from(
+    { length: traceCount },
+    (_, traceIndex) => x + 40 + (traceIndex * (width - 80)) / (traceCount - 1),
+  ).filter((centerX) =>
+    padCenterXs.every((padX) => Math.abs(padX - centerX) >= 52),
+  )
   return createSvgElement({
     tagName: "g",
     attributes: { class: "stackup-copper-profile" },
@@ -96,12 +100,25 @@ export function createCopperProfile({
         height: 2,
         attributes: { fill: "#c6a668" },
       }),
-      ...padCenterXs.map((centerX) =>
+      ...[
+        ...traceCenterXs.map((centerX) => ({
+          centerX,
+          shoulderHalfWidth: 10,
+          tipHalfWidth: 16,
+          className: "stackup-copper-trace",
+        })),
+        ...padCenterXs.map((centerX) => ({
+          centerX,
+          shoulderHalfWidth: 24,
+          tipHalfWidth: 30,
+          className: "stackup-copper-pad",
+        })),
+      ].map(({ centerX, shoulderHalfWidth, tipHalfWidth, className }) =>
         createSvgElement({
           tagName: "path",
           attributes: {
-            class: "stackup-copper-pad",
-            d: `M${formatNumber(centerX - 24)} ${formatNumber(shoulderY)} L${formatNumber(centerX + 24)} ${formatNumber(shoulderY)} L${formatNumber(centerX + 30)} ${formatNumber(tipY)} L${formatNumber(centerX - 30)} ${formatNumber(tipY)} Z`,
+            class: className,
+            d: `M${formatNumber(centerX - shoulderHalfWidth)} ${formatNumber(shoulderY)} L${formatNumber(centerX + shoulderHalfWidth)} ${formatNumber(shoulderY)} L${formatNumber(centerX + tipHalfWidth)} ${formatNumber(tipY)} L${formatNumber(centerX - tipHalfWidth)} ${formatNumber(tipY)} Z`,
             fill: "#c6a668",
             stroke: "#9e8753",
             "stroke-width": "0.6",

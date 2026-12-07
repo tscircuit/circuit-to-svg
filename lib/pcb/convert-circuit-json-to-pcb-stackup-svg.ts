@@ -66,31 +66,26 @@ export function convertCircuitJsonToPcbStackupSvg(
   const layerTableColumnXs = {
     copperLayerNumber: layerTableX,
     layerName: layerTableX + 42,
-    layerType: layerTableX + 204,
-    material: layerTableX + 340,
+    layerType: layerTableX + 280,
     thickness: layerTableX + 612,
   }
   const viaSpanColumns = viaSpans.map((viaSpan, index) => ({
     viaSpan,
-    x:
-      viaSpans.length === 1
-        ? 48 + crossSectionWidth / 2
-        : 48 + 64 + (index * (crossSectionWidth - 128)) / (viaSpans.length - 1),
+    x: 48 + 64 + index * 96,
   }))
-  const totalDielectricThicknessWeight = stackupLayers.reduce(
-    (sum, layer) =>
-      sum + (layer.layer_type === "dielectric" ? (layer.thickness ?? 1) : 0),
-    0,
-  )
   const firstRowY = 44
   let rowY = firstRowY
   const stackupLayerRows = stackupLayers.map((layer) => {
-    // The cross-section and table share one vertical layout. Dielectrics
-    // provide room to see the construction; thin layers remain readable.
+    // Known dielectrics share a physical scale; a minimum keeps thin layers
+    // readable. Unknown thicknesses use an illustrative, equal-height band.
     const height =
       layer.layer_type === "dielectric"
-        ? 72 + (480 * (layer.thickness ?? 1)) / totalDielectricThicknessWeight
-        : 24
+        ? layer.thickness === undefined
+          ? 160
+          : Math.max(56, layer.thickness * 720)
+        : layer.layer_type === "soldermask"
+          ? 20
+          : 24
     const stackupLayerRow = { layer, y: rowY, height }
     rowY += stackupLayerRow.height
     return stackupLayerRow
@@ -146,7 +141,6 @@ export function convertCircuitJsonToPcbStackupSvg(
       ["#", layerTableColumnXs.copperLayerNumber],
       ["Layer", layerTableColumnXs.layerName],
       ["Type", layerTableColumnXs.layerType],
-      ["Material", layerTableColumnXs.material],
       [`Thk (${units})`, layerTableColumnXs.thickness],
     ].map(([label, x]) =>
       createSvgText({
@@ -154,8 +148,8 @@ export function convertCircuitJsonToPcbStackupSvg(
         x: Number(x),
         y: 24,
         attributes: {
-          "font-size": "14",
-          fill: "#77787b",
+          "font-size": "17",
+          fill: "#626367",
           ...(x === layerTableColumnXs.thickness
             ? { "text-anchor": "end" }
             : {}),
@@ -233,15 +227,13 @@ export function convertCircuitJsonToPcbStackupSvg(
               width: crossSectionWidth,
               height: rowHeight,
               isBottomFacing: index > stackupLayers.length / 2,
-              padCenterXs: viaSpanColumns.length
-                ? viaSpanColumns
-                    .filter(
-                      ({ viaSpan }) =>
-                        viaSpan.fromCopperLayerIndex <= copperLayerNumber &&
-                        viaSpan.toCopperLayerIndex >= copperLayerNumber,
-                    )
-                    .map(({ x }) => x)
-                : undefined,
+              padCenterXs: viaSpanColumns
+                .filter(
+                  ({ viaSpan }) =>
+                    viaSpan.fromCopperLayerIndex <= copperLayerNumber &&
+                    viaSpan.toCopperLayerIndex >= copperLayerNumber,
+                )
+                .map(({ x }) => x),
             }),
           ]
         : []),
@@ -260,12 +252,12 @@ export function convertCircuitJsonToPcbStackupSvg(
       createSvgText({
         textContent: isCopperLayer ? String(++copperLayerNumber) : "—",
         x: layerTableColumnXs.copperLayerNumber,
-        y: rowCenterY + 4,
+        y: rowCenterY + 6,
       }),
       createSvgText({
         textContent: layerName,
         x: layerTableColumnXs.layerName,
-        y: rowCenterY + 4,
+        y: rowCenterY + 6,
         attributes: {
           "font-weight": "400",
         },
@@ -273,32 +265,7 @@ export function convertCircuitJsonToPcbStackupSvg(
       createSvgText({
         textContent: layerTypeLabel,
         x: layerTableColumnXs.layerType,
-        y: rowCenterY + 4,
-      }),
-      createSvgElement({
-        tagName: "svg",
-        attributes: {
-          x: formatNumber(layerTableColumnXs.material),
-          y: formatNumber(y),
-          width: "150",
-          height: formatNumber(rowHeight),
-        },
-        children: [
-          createSvgElement({
-            tagName: "title",
-            attributes: {},
-            children: createSvgText({
-              textContent: materialName,
-              x: 0,
-              y: 0,
-            }).children,
-          }),
-          createSvgText({
-            textContent: materialName,
-            x: 0,
-            y: rowHeight / 2 + 4,
-          }),
-        ],
+        y: rowCenterY + 6,
       }),
       createSvgText({
         textContent: formatStackupThickness({
@@ -306,7 +273,7 @@ export function convertCircuitJsonToPcbStackupSvg(
           units,
         }),
         x: layerTableColumnXs.thickness,
-        y: rowCenterY + 4,
+        y: rowCenterY + 6,
         attributes: {
           "text-anchor": "end",
           "font-variant-numeric": "tabular-nums",
@@ -327,26 +294,30 @@ export function convertCircuitJsonToPcbStackupSvg(
             width: crossSectionWidth,
             height: rowHeight,
             attributes: {
-              stroke: "#597f9a",
-              "stroke-width": "1.2",
+              stroke: "#2a7fff",
+              "stroke-width": "2",
             },
           }),
           createSvgRect({
             x: layerTableX - 16,
-            y: y + 1,
+            y,
             width: 644,
-            height: rowHeight - 2,
+            height: rowHeight,
             attributes: {
-              fill: "#597f9a",
-              "fill-opacity": "0.08",
+              stroke: "#2a7fff",
+              "stroke-width": "2",
             },
           }),
-          createSvgRect({
-            x: layerTableX - 16,
-            y: y + 1,
-            width: 2,
-            height: rowHeight - 2,
-            attributes: { fill: "#597f9a" },
+          createSvgElement({
+            tagName: "line",
+            attributes: {
+              x1: formatNumber(48 + crossSectionWidth),
+              x2: formatNumber(layerTableX - 16),
+              y1: formatNumber(rowCenterY),
+              y2: formatNumber(rowCenterY),
+              stroke: "#2a7fff",
+              "stroke-width": "2",
+            },
           }),
         ],
       }),
@@ -396,10 +367,10 @@ export function convertCircuitJsonToPcbStackupSvg(
     }),
     createSvgText({
       textContent: "Total",
-      x: layerTableColumnXs.material,
+      x: layerTableColumnXs.layerType,
       y: rowY + 30,
       attributes: {
-        fill: "#77787b",
+        fill: "#626367",
       },
     }),
     createSvgText({
@@ -413,7 +384,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         class: "stackup-total-thickness",
         "text-anchor": "end",
         "font-variant-numeric": "tabular-nums",
-        fill: "#77787b",
+        fill: "#626367",
       },
     }),
   )
@@ -486,8 +457,8 @@ export function convertCircuitJsonToPcbStackupSvg(
         attributes: {
           class: "stackup-via-highlight",
           fill: "none",
-          stroke: "#597f9a",
-          "stroke-width": "1.2",
+          stroke: "#2a7fff",
+          "stroke-width": "2",
           opacity: isViaSpanSelected ? "1" : "0",
         },
       }),
@@ -497,7 +468,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         y: rowY + 28,
         attributes: {
           "text-anchor": "middle",
-          "font-size": "12",
+          "font-size": "14",
         },
       }),
       createSvgText({
@@ -506,8 +477,8 @@ export function convertCircuitJsonToPcbStackupSvg(
         y: rowY + 46,
         attributes: {
           "text-anchor": "middle",
-          "font-size": "11",
-          fill: "#77787b",
+          "font-size": "12",
+          fill: "#626367",
         },
       }),
     ]
@@ -553,7 +524,7 @@ export function convertCircuitJsonToPcbStackupSvg(
         role: "img",
         "aria-label": title,
         "font-family": "Arial, Helvetica, sans-serif",
-        "font-size": "15",
+        "font-size": "18",
         fill: "#35363a",
         "data-pcb-board-id": pcbBoard.pcb_board_id,
         "data-stackup-inferred": String(shouldInferStackup),

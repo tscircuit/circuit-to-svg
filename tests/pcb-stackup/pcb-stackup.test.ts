@@ -228,7 +228,7 @@ test("six-layer physical stack with selected dielectric", async () => {
     )!.attributes
     const copperPads = group.children
       .find((node) => node.attributes.class === "stackup-copper-profile")!
-      .children.filter((node) => node.name === "path")
+      .children.filter((node) => node.attributes.class === "stackup-copper-pad")
     const crossingViaBarrels = viaBarrels.filter(
       (barrel) =>
         Number(barrel.y) <= Number(band.y) &&
@@ -251,6 +251,14 @@ test("six-layer physical stack with selected dielectric", async () => {
       )
     }
   }
+  const dielectricBands = bands.filter(
+    (_, index) =>
+      stackupDrawingObjects.stackupLayers[index]?.layer_type === "dielectric",
+  )
+  expect(
+    Number(dielectricBands[1]!.attributes.height) /
+      Number(dielectricBands[0]!.attributes.height),
+  ).toBeCloseTo(0.455 / 0.16, 4)
 })
 
 test("two-layer construction and total thickness", async () => {
@@ -272,9 +280,26 @@ test("two-layer construction and total thickness", async () => {
   const viaBarrel = root.children
     .find((node) => node.attributes.class === "stackup-via-span")!
     .children.find((node) => node.name === "rect")!.attributes
-  expect(Number(viaBarrel.x) + Number(viaBarrel.width) / 2).toBe(
-    Number(topBand.x) + Number(topBand.width) / 2,
+  expect(Number(viaBarrel.x) + Number(viaBarrel.width) / 2).toBeLessThan(
+    Number(topBand.x) + Number(topBand.width) / 3,
   )
+  const topCopperProfile = root.children
+    .find((node) => node.attributes["data-layer"] === "top")!
+    .children.find(
+      (node) => node.attributes.class === "stackup-copper-profile",
+    )!
+  const copperTraces = topCopperProfile.children.filter(
+    (node) => node.attributes.class === "stackup-copper-trace",
+  )
+  expect(copperTraces.length).toBeGreaterThan(2)
+  for (const trace of copperTraces) {
+    const traceXs = [...trace.attributes.d!.matchAll(/[ML](-?[\d.]+)/g)].map(
+      (match) => Number(match[1]),
+    )
+    expect(Math.min(...traceXs)).toBeGreaterThan(
+      Number(viaBarrel.x) + Number(viaBarrel.width),
+    )
+  }
   for (const group of root.children.filter(
     (node) => node.attributes.class === "stackup-layer",
   )) {
@@ -296,6 +321,72 @@ test("two-layer construction and total thickness", async () => {
       4,
     )
     expect(leader.y1).toBe(leader.y2)
+  }
+})
+
+test("thin dielectric stays readable and long material names remain in tooltips", async () => {
+  const materialName = "Very long FR-4 laminate designation for a thin core"
+  const thinCoreStackup: PcbStackup = {
+    ...pcbStackup,
+    layers: pcbStackup.layers.map((layer, index) =>
+      layer.layer_type === "dielectric" && index === 4
+        ? { ...layer, thickness: 0.005, material_name: materialName }
+        : layer,
+    ),
+  }
+  const svg = convertCircuitJsonToPcbStackupSvg(
+    circuitJson.map((element) =>
+      element.type === "pcb_stackup" ? thinCoreStackup : element,
+    ),
+    { selectedLayerIndex: 4 },
+  )
+  await expect(svg).toMatchSvgSnapshot(
+    import.meta.path,
+    "thin-core-long-material",
+  )
+  const root = parseSync(svg)
+  const thinCore = root.children.find(
+    (node) => node.attributes["data-stackup-layer-index"] === "4",
+  )!
+  const band = thinCore.children.find(
+    (node) => node.attributes.class === "stackup-layer-band",
+  )!.attributes
+  expect(Number(band.height)).toBeGreaterThan(
+    Number(root.attributes["font-size"]) * 2,
+  )
+  expect(
+    thinCore.children.find((node) => node.name === "title")!.children[0]!.value,
+  ).toContain(materialName)
+  expect(thinCore.children.filter((node) => node.name === "text")).toHaveLength(
+    4,
+  )
+})
+
+test("copper profiles remain visible without any vias", async () => {
+  const svg = convertCircuitJsonToPcbStackupSvg(
+    twoLayerCircuitJson.filter((element) => element.type !== "pcb_via"),
+    { selectedLayerIndex: 1 },
+  )
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "copper-without-vias")
+  const copperProfiles = parseSync(svg)
+    .children.filter((node) => node.attributes["data-layer-type"] === "copper")
+    .map(
+      (node) =>
+        node.children.find(
+          (child) => child.attributes.class === "stackup-copper-profile",
+        )!,
+    )
+  for (const profile of copperProfiles) {
+    expect(
+      profile.children.filter(
+        (node) => node.attributes.class === "stackup-copper-trace",
+      ).length,
+    ).toBeGreaterThan(2)
+    expect(
+      profile.children.filter(
+        (node) => node.attributes.class === "stackup-copper-pad",
+      ),
+    ).toHaveLength(0)
   }
 })
 
