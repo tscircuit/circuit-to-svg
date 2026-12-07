@@ -102,7 +102,7 @@ export function plot(data: Plot, id: string) {
 ${data.x_ticks.map((n) => `<path d="M${x(n)} ${top}V${bottom}" stroke="#d9dee1"/><text x="${x(n)}" y="${bottom + 15}" text-anchor="middle">${label(n)}</text>`).join("")}
 ${data.y_ticks.map((n) => `<path d="M${left} ${y(n)}H${right}" stroke="#d9dee1"/><text x="${left - 7}" y="${y(n) + 3}" text-anchor="end">${label(n)}</text>`).join("")}
 <path d="M${left} ${top}V${bottom}H${right}" fill="none" stroke="#26313a"/>
-${data.series.map((s, i) => `<polyline clip-path="url(#${escape(id)}-plot)" points="${s.points.map(([v, w]) => `${x(v).toFixed(3)},${y(w).toFixed(3)}`).join(" ")}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="2"/>`).join("")}
+${data.series.map((s, i) => `<polyline clip-path="url(#${escape(id)}-plot)" points="${s.x_values.map((v, index) => `${x(v).toFixed(3)},${y(s.y_values[index]!).toFixed(3)}`).join(" ")}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="2"/>`).join("")}
 <text x="221" y="204" text-anchor="middle">${escape(data.x_label)}</text><text transform="translate(14 93) rotate(-90)" text-anchor="middle">${escape(data.y_label)}</text>${legend}</g></svg>`
 }
 
@@ -126,7 +126,7 @@ function insetPlot(data: Plot, id: string) {
   const strokes = data.series
     .map(
       (s, i) =>
-        `<polyline clip-path="url(#${clip})" points="${s.points.map(([a, b]) => x(a).toFixed(2) + "," + y(b).toFixed(2)).join(" ")}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="1"/>`,
+        `<polyline clip-path="url(#${clip})" points="${s.x_values.map((v, index) => x(v).toFixed(2) + "," + y(s.y_values[index]!).toFixed(2)).join(" ")}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="1"/>`,
     )
     .join("")
   const legendWidth = Math.max(
