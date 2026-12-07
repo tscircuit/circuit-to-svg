@@ -162,26 +162,17 @@ const schematicSvg = convertCircuitJsonToSchematicSvg(circuitJson, {
 
 ## convertCircuitJsonToPcbStackupSvg
 
-`convertCircuitJsonToPcbStackupSvg(circuitJson: AnyCircuitElement[], options?: PcbStackupSvgOptions): string`
+`convertCircuitJsonToPcbStackupSvg(circuitJson: AnyCircuitElement[], options?): string`
 
-Renders the selected board's `pcb_stackup` as a cross-section with a layer table
-and via spans. Thin layers are enlarged for readability.
+Renders a board's `pcb_stackup` as a cross-section with thicknesses and via spans.
 
 ```typescript
 import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
 
-const svg = convertCircuitJsonToPcbStackupSvg(circuitJson, {
-  units: 'mm', // or 'mil'
-})
+const stackupSvg = convertCircuitJsonToPcbStackupSvg(circuitJson)
 ```
 
 ![PCB layer stackup](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
-
-Use `pcbBoardId` to select a board and `width` / `height` to size the SVG.
-`selectedLayerIndex` and `selectedPcbViaId` control highlighting; see the
-[interactive example](./examples/pcb/pcb-stackup.fixture.tsx) for selection.
-A missing `pcb_stackup` throws unless `shouldInferStackup: true` is supplied;
-inferred thicknesses are unknown and display as `—`.
 
 ## convertCircuitJsonToPcbSvg
 
