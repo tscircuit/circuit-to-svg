@@ -172,8 +172,6 @@ import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
 const stackupSvg = convertCircuitJsonToPcbStackupSvg(circuitJson)
 ```
 
-![PCB layer stackup](./tests/pcb-stackup/__snapshots__/physical-six-layer.snap.svg)
-
 ## convertCircuitJsonToPcbSvg
 
 `convertCircuitJsonToPcbSvg(circuitJson: AnyCircuitElement[], options?): string`
