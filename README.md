@@ -44,6 +44,7 @@ Explore the API sections below to render PCB, assembly, system, pinout, simulati
 | [`convertCircuitJsonToSchematicSvg`](#convertcircuitjsontoschematicsvg) | Generate schematic SVG output from Circuit JSON. |
 | [`convertCircuitJsonToSchematicSimulationSvg`](#convertcircuitjsontoschematicsimulationsvg) | Overlay simulation data on schematic diagrams. |
 | [`convertCircuitJsonToPcbSvg`](#convertcircuitjsontopcbsvg) | Render PCB layouts as SVG graphics. |
+| [`convertCircuitJsonToPcbStackupSvg`](#convertcircuitjsontopcbstackupsvg) | Render a physical layer cross-section with materials, thicknesses, and via spans. |
 | [`convertCircuitJsonToSolderPasteMask`](#convertcircuitjsontosolderpastemask) | Create solder paste mask layers for fabrication. |
 | [`convertCircuitJsonToAssemblySvg`](#convertcircuitjsontoassemblysvg) | Produce assembly view SVGs for board visualization. |
 | [`convertCircuitJsonToSystemSvg`](#convertcircuitjsontosystemsvg) | Render resolved system block diagrams. |
@@ -158,6 +159,18 @@ const schematicSvg = convertCircuitJsonToSchematicSvg(circuitJson, {
 - `showErrorsInTextOverlay` – display error messages at the top of the SVG.
   This optional overview is independent of the local `shouldDrawErrors`
   callouts.
+
+## convertCircuitJsonToPcbStackupSvg
+
+`convertCircuitJsonToPcbStackupSvg(circuitJson: AnyCircuitElement[], options?): string`
+
+Renders a board's `pcb_stackup` as a cross-section with thicknesses and via spans.
+
+```typescript
+import { convertCircuitJsonToPcbStackupSvg } from 'circuit-to-svg'
+
+const stackupSvg = convertCircuitJsonToPcbStackupSvg(circuitJson)
+```
 
 ## convertCircuitJsonToPcbSvg
 
