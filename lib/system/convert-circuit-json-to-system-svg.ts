@@ -96,7 +96,6 @@ export function convertCircuitJsonToSystemSvg(
             description: block.description,
             colors,
             isGroup,
-            compact: page.density === "compact",
           }),
         ],
       ),

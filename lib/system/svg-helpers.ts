@@ -64,7 +64,6 @@ export function createBlockText({
   description,
   colors,
   isGroup,
-  compact,
 }: {
   x: number
   y: number
@@ -73,10 +72,9 @@ export function createBlockText({
   title: string
   description?: string
   colors: SystemColorMap
-  compact: boolean
   isGroup: boolean
 }): SvgObject {
-  const padding = Math.min(compact ? 1 : 2, width / 10, height / 10)
+  const padding = Math.min(1, width / 10, height / 10)
   const contentWidth = width - 2 * padding
   const contentHeight = isGroup
     ? Math.min(12, height - 2 * padding)
@@ -87,7 +85,7 @@ export function createBlockText({
   const descriptionLines = description
     ? wrapText(description, contentWidth, baseDescriptionSize)
     : []
-  const gap = descriptionLines.length ? (compact ? 0.35 : 1.2) : 0
+  const gap = descriptionLines.length ? 0.35 : 0
   const baseHeight =
     titleLines.length * baseTitleSize * 1.3 +
     gap +
@@ -110,8 +108,7 @@ export function createBlockText({
       children.push(
         textElement("text", line, {
           class: className,
-          ...(compact &&
-            className === "system-block-title" && { "font-weight": "bold" }),
+          ...(className === "system-block-title" && { "font-weight": "bold" }),
           x: isGroup ? "0" : formatNumber(contentWidth / 2),
           y: formatNumber(cursorY),
           "text-anchor": isGroup ? "start" : "middle",

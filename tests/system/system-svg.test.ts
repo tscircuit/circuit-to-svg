@@ -491,7 +491,6 @@ test("compact print typography and authored fills inside resolved box bounds", a
     system_block_page_id: "overview",
     width: 90,
     height: 17,
-    density: "compact",
   } as const
   const input = {
     type: "system_block_component",
