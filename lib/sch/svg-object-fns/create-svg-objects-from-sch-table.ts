@@ -39,17 +39,17 @@ export const createSvgObjectsFromSchematicTable = ({
   let topLeftY = anchor_position.y
 
   // Horizontal alignment
-  if (anchor.includes("center")) {
-    topLeftX -= totalWidth / 2
-  } else if (anchor.includes("right")) {
+  if (anchor.includes("right")) {
     topLeftX -= totalWidth
+  } else if (!anchor.includes("left")) {
+    topLeftX -= totalWidth / 2
   }
 
   // Vertical alignment
-  if (anchor.includes("center")) {
-    topLeftY += totalHeight / 2
-  } else if (anchor.includes("bottom")) {
+  if (anchor.includes("bottom")) {
     topLeftY += totalHeight
+  } else if (!anchor.includes("top")) {
+    topLeftY += totalHeight / 2
   }
 
   const svgObjects: SvgObject[] = []
