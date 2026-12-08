@@ -62,9 +62,9 @@ export function createSvgObjectsFromPcbBoard(
   const svgObjects: SvgObject[] = []
 
   // Add solder mask layer covering the entire board if showSolderMask is enabled
-  if (showSolderMask) {
+  const layer = ctx.layer ?? "top"
+  if (showSolderMask && (layer === "top" || layer === "bottom")) {
     // Base board mask uses soldermask layer names (different from cutouts/overlays)
-    const layer = ctx.layer ?? "top"
     const maskLayer =
       layer === "bottom" ? "soldermask-bottom" : "soldermask-top"
     svgObjects.push({

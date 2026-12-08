@@ -105,25 +105,25 @@ export function createSvgObjectsFromPcbTrace(
       applyToPoint(transform, p),
     )
     if (!polygon.length) continue
-    const color = showSolderMask
-      ? colorMap.soldermaskWithCopperUnderneath[
-          point.layer as keyof typeof colorMap.soldermaskWithCopperUnderneath
-        ]
-      : layerNameToColor(point.layer, colorMap)
+    const { color, className, dataType } = getTracePaint(
+      point.layer,
+      showSolderMask,
+      colorMap,
+    )
     svgObjects.push({
       name: "path",
       type: "element",
       value: "",
       children: [],
       attributes: {
-        class: showSolderMask ? "pcb-soldermask" : "pcb-trace",
+        class: className,
         fill: color,
         stroke: "none",
         d:
           polygon
             .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
             .join(" ") + " Z",
-        "data-type": showSolderMask ? "pcb_trace_soldermask" : "pcb_trace",
+        "data-type": dataType,
         "data-route-type": "wire",
         "data-wire-taper": "true",
         "data-width-interpolation-mode": point.width_interpolation_mode,
@@ -140,11 +140,11 @@ export function createSvgObjectsFromPcbTrace(
       const d = getInterpolatedTracePathData(segments, transform)
       if (!d) continue
 
-      const copperColor = layerNameToColor(layer, colorMap)
-      const maskColor =
-        colorMap.soldermaskWithCopperUnderneath[
-          layer as keyof typeof colorMap.soldermaskWithCopperUnderneath
-        ]
+      const { color, className, dataType } = getTracePaint(
+        layer,
+        showSolderMask,
+        colorMap,
+      )
 
       svgObjects.push({
         name: "path",
@@ -152,12 +152,12 @@ export function createSvgObjectsFromPcbTrace(
         value: "",
         children: [],
         attributes: {
-          class: showSolderMask ? "pcb-soldermask" : "pcb-trace",
-          fill: showSolderMask ? maskColor : copperColor,
+          class: className,
+          fill: color,
           stroke: "none",
           d,
           "shape-rendering": "geometricPrecision",
-          "data-type": showSolderMask ? "pcb_trace_soldermask" : "pcb_trace",
+          "data-type": dataType,
           "data-pcb-layer": layer,
           ...getPourMaskAttributes(layer),
         },
@@ -166,20 +166,11 @@ export function createSvgObjectsFromPcbTrace(
   } else {
     for (const segment of drawableSegments) {
       const { layer } = segment
-      const color = showSolderMask
-        ? colorMap.soldermaskWithCopperUnderneath[
-            layer as keyof typeof colorMap.soldermaskWithCopperUnderneath
-          ]
-        : layerNameToColor(layer, colorMap)
       svgObjects.push(
         createPcbTraceStroke(
           segment,
           transform,
-          {
-            color,
-            className: showSolderMask ? "pcb-soldermask" : "pcb-trace",
-            dataType: showSolderMask ? "pcb_trace_soldermask" : "pcb_trace",
-          },
+          getTracePaint(layer, showSolderMask, colorMap),
           getPourMaskAttributes(layer),
         ),
       )
@@ -199,6 +190,26 @@ export function createSvgObjectsFromPcbTrace(
   }
 
   return svgObjects
+}
+
+function getTracePaint(
+  layer: LayerRef,
+  showSolderMask: boolean | undefined,
+  colorMap: PcbContext["colorMap"],
+): { color: string; className: string; dataType: string } {
+  if (showSolderMask && (layer === "top" || layer === "bottom")) {
+    return {
+      color: colorMap.soldermaskWithCopperUnderneath[layer],
+      className: "pcb-soldermask",
+      dataType: "pcb_trace_soldermask",
+    }
+  }
+
+  return {
+    color: layerNameToColor(layer, colorMap),
+    className: "pcb-trace",
+    dataType: "pcb_trace",
+  }
 }
 
 function getConnectedTraceSegmentGroups(

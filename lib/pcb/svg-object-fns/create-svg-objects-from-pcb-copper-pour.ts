@@ -21,6 +21,7 @@ export function createSvgObjectsFromPcbCopperPour(
 
   const color = layerNameToColor(layer, colorMap)
   const opacity = "0.5"
+  const isOuterLayer = layer === "top" || layer === "bottom"
   const isCoveredWithSolderMask = pour.covered_with_solder_mask !== false
 
   const maskOverlayColor =
@@ -44,23 +45,24 @@ export function createSvgObjectsFromPcbCopperPour(
     },
   }
 
-  const soldermaskObject: SvgObject | null = showSolderMask
-    ? isCoveredWithSolderMask
-      ? createSoldermaskOverlayElement({
-          elementType,
-          shapeAttributes,
-          layer,
-          fillColor: maskOverlayColor,
-          fillOpacity: maskOverlayOpacity,
-          className: "pcb-soldermask-covered-pour",
-        })
-      : createSoldermaskCutoutElement({
-          elementType,
-          shapeAttributes,
-          layer,
-          colorMap,
-        })
-    : null
+  const soldermaskObject: SvgObject | null =
+    showSolderMask && isOuterLayer
+      ? isCoveredWithSolderMask
+        ? createSoldermaskOverlayElement({
+            elementType,
+            shapeAttributes,
+            layer,
+            fillColor: maskOverlayColor,
+            fillOpacity: maskOverlayOpacity,
+            className: "pcb-soldermask-covered-pour",
+          })
+        : createSoldermaskCutoutElement({
+            elementType,
+            shapeAttributes,
+            layer,
+            colorMap,
+          })
+      : null
 
   if (!soldermaskObject) {
     return [copperObject]
