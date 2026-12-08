@@ -59,6 +59,7 @@ test("rotated_pill pcb_hole with positive soldermask_margin transforms its solde
     holePaths[0]!.attributes.transform,
   )
   expect(cutoutPaths[0]!.attributes.transform).toContain("rotate(-45)")
+  expect(svg).toMatchSvgSnapshot(import.meta.path, "rotated-pill-hole")
 })
 
 test("rotated_pill_hole_with_rect_pad with positive soldermask_margin renders substrate cutout behind pad and hole", () => {
@@ -126,4 +127,5 @@ test("rotated_pill_hole_with_rect_pad with positive soldermask_margin renders su
   expect(platedHoleGroup!.children[0]!.attributes?.["data-type"]).toBe(
     "pcb_soldermask_opening",
   )
+  expect(svg).toMatchSvgSnapshot(import.meta.path, "rotated-pill-plated-hole")
 })
