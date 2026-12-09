@@ -214,7 +214,32 @@ export function createSvgObjectsFromPcbPlatedHole(
       ? `translate(${x} ${y}) rotate(${-rotation})`
       : `translate(${x} ${y})`
 
-    const children: SvgObject[] = [
+    const createEllipse = (
+      className: string,
+      fill: string,
+      width: number,
+      height: number,
+      dataType: string,
+      dataLayer: string,
+    ): SvgObject => ({
+      name: "ellipse",
+      type: "element",
+      attributes: {
+        class: className,
+        fill,
+        cx: "0",
+        cy: "0",
+        rx: (width / 2).toString(),
+        ry: (height / 2).toString(),
+        transform: transformStr,
+        "data-type": dataType,
+        "data-pcb-layer": dataLayer,
+      },
+      value: "",
+      children: [],
+    })
+
+    let children: SvgObject[] = [
       // Outer oval shape
       {
         name: "ellipse",
@@ -252,6 +277,45 @@ export function createSvgObjectsFromPcbPlatedHole(
         children: [],
       },
     ]
+
+    // Add soldermask if needed, the same way as for pill holes
+    if (shouldShowSolderMask) {
+      const maskWidth = scaledOuterWidth + 2 * soldermaskMargin
+      const maskHeight = scaledOuterHeight + 2 * soldermaskMargin
+
+      if (soldermaskMargin < 0) {
+        children = [
+          createEllipse(
+            "pcb-hole-outer-covered",
+            solderMaskColor,
+            scaledOuterWidth,
+            scaledOuterHeight,
+            "pcb_plated_hole",
+            layer,
+          ),
+          createEllipse(
+            "pcb-hole-outer-exposed",
+            colorMap.copper.top,
+            maskWidth,
+            maskHeight,
+            "pcb_soldermask",
+            maskLayer,
+          ),
+          children[1] as SvgObject,
+        ]
+      } else {
+        children.unshift(
+          createEllipse(
+            "pcb-soldermask-cutout",
+            colorMap.substrate,
+            maskWidth,
+            maskHeight,
+            "pcb_soldermask_opening",
+            maskLayer,
+          ),
+        )
+      }
+    }
 
     return [
       {
