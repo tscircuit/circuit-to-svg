@@ -80,11 +80,30 @@ test("pcb circle keepout degrades non-finite radius to 0 without emitting NaN", 
       },
     ] as AnyCircuitElement[]
 
-  for (const invalidRadius of [Number.NaN, Number.NEGATIVE_INFINITY, -2]) {
+  for (const invalidRadius of [
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    -2,
+  ]) {
     const svg = convertCircuitJsonToPcbSvg(makeCircuit(invalidRadius))
     expect(svg).not.toContain("NaN")
     expect(svg).not.toContain("Infinity")
     expect(svg).toContain('r="0"')
+
+    const boardlessSvg = convertCircuitJsonToPcbSvg([
+      {
+        type: "pcb_keepout",
+        pcb_keepout_id: "keepout_boardless",
+        shape: "circle",
+        center: { x: 5, y: 5 },
+        radius: invalidRadius,
+        layers: ["top"],
+      },
+    ] as AnyCircuitElement[])
+    expect(boardlessSvg).not.toContain("NaN")
+    expect(boardlessSvg).not.toContain("Infinity")
+    expect(boardlessSvg).toContain('r="0"')
   }
 
   const infinityKeepoutObjects = createSvgObjectsFromPcbKeepout(
