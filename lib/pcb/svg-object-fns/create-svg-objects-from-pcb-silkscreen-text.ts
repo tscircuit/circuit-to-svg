@@ -34,7 +34,9 @@ export function createSvgObjectsFromPcbSilkscreenText(
   } = pcbSilkscreenText
 
   const font_size =
-    typeof rawFontSize === "number" && Number.isFinite(rawFontSize)
+    typeof rawFontSize === "number" &&
+    Number.isFinite(rawFontSize) &&
+    rawFontSize >= 0
       ? rawFontSize
       : 1
 
