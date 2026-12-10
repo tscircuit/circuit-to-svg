@@ -32,10 +32,12 @@ test("non-finite schematic component size falls back to 0 without emitting NaN",
     Number.NaN,
     Number.POSITIVE_INFINITY,
     Number.NEGATIVE_INFINITY,
+    -2,
   ]) {
     const svg = convertCircuitJsonToSchematicSvg(makeCircuit(invalidWidth, 2))
     expect(svg).not.toContain("NaN")
     expect(svg).not.toContain("Infinity")
+    expect(svg).not.toMatch(/width="-/)
     expect(svg).toContain("sch-component-body")
     expect(svg).toBe(zeroWidthSvg)
   }
@@ -45,13 +47,50 @@ test("non-finite schematic component size falls back to 0 without emitting NaN",
     Number.NaN,
     Number.POSITIVE_INFINITY,
     Number.NEGATIVE_INFINITY,
+    -2,
   ]) {
     const svg = convertCircuitJsonToSchematicSvg(makeCircuit(2, invalidHeight))
     expect(svg).not.toContain("NaN")
     expect(svg).not.toContain("Infinity")
+    expect(svg).not.toMatch(/height="-/)
     expect(svg).toContain("sch-component-body")
     expect(svg).toBe(zeroHeightSvg)
   }
+})
+
+test("non-finite schematic component center is skipped without emitting NaN", () => {
+  const svg = convertCircuitJsonToSchematicSvg([
+    {
+      type: "source_component",
+      source_component_id: "src_ok",
+      ftype: "simple_chip",
+      name: "U_OK",
+    },
+    {
+      type: "schematic_component",
+      schematic_component_id: "sch_ok",
+      source_component_id: "src_ok",
+      center: { x: 0, y: 0 },
+      size: { width: 1, height: 1 },
+    },
+    {
+      type: "source_component",
+      source_component_id: "src_bad",
+      ftype: "simple_chip",
+      name: "U_BAD",
+    },
+    {
+      type: "schematic_component",
+      schematic_component_id: "sch_bad",
+      source_component_id: "src_bad",
+      center: { x: Number.NaN, y: 0 },
+      size: { width: 1, height: 1 },
+    },
+  ] as any)
+
+  expect(svg).not.toContain("NaN")
+  expect(svg).not.toContain("Infinity")
+  expect(svg).toContain("sch-component-body")
 })
 
 test("valid schematic component size renders verbatim", () => {
