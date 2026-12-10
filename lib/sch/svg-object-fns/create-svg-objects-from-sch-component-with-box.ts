@@ -29,14 +29,26 @@ export const createSvgObjectsFromSchematicComponentWithBox = ({
 }): SvgObject[] => {
   const svgObjects: SvgObject[] = []
 
+  if (
+    !schComponent.center ||
+    typeof schComponent.center.x !== "number" ||
+    typeof schComponent.center.y !== "number" ||
+    !Number.isFinite(schComponent.center.x) ||
+    !Number.isFinite(schComponent.center.y)
+  ) {
+    return svgObjects
+  }
+
   const safeWidth =
     typeof schComponent.size?.width === "number" &&
-    Number.isFinite(schComponent.size.width)
+    Number.isFinite(schComponent.size.width) &&
+    schComponent.size.width >= 0
       ? schComponent.size.width
       : 0
   const safeHeight =
     typeof schComponent.size?.height === "number" &&
-    Number.isFinite(schComponent.size.height)
+    Number.isFinite(schComponent.size.height) &&
+    schComponent.size.height >= 0
       ? schComponent.size.height
       : 0
 

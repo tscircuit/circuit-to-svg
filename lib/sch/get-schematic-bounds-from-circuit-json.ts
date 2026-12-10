@@ -316,11 +316,15 @@ export function getSchematicBoundsFromCircuitJson(
       return
     }
     const safeWidth =
-      typeof size?.width === "number" && Number.isFinite(size.width)
+      typeof size?.width === "number" &&
+      Number.isFinite(size.width) &&
+      size.width >= 0
         ? size.width
         : 0
     const safeHeight =
-      typeof size?.height === "number" && Number.isFinite(size.height)
+      typeof size?.height === "number" &&
+      Number.isFinite(size.height) &&
+      size.height >= 0
         ? size.height
         : 0
     const safeRotation = Number.isFinite(rotation) ? rotation : 0
