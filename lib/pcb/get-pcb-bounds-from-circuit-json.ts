@@ -418,8 +418,9 @@ export function getComprehensivePcbBounds(
           typeof keepout.radius === "number"
             ? keepout.radius
             : (distance.parse(keepout.radius) ?? 0)
-        const radius = Number.isFinite(parsedRadius) ? parsedRadius : 0
-        if (radius > 0) {
+        const radius =
+          Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : 0
+        if (keepout.center) {
           updateBounds({
             center: keepout.center,
             width: radius * 2,
