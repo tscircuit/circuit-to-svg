@@ -26,6 +26,7 @@ test("non-finite silkscreen font_size falls back to default 1 without emitting N
     Number.NaN,
     Number.POSITIVE_INFINITY,
     Number.NEGATIVE_INFINITY,
+    -1,
   ]) {
     const svg = convertCircuitJsonToPcbSvg([
       baseBoard,
@@ -41,11 +42,12 @@ test("non-finite silkscreen font_size falls back to default 1 without emitting N
 
     expect(svg).not.toContain("NaN")
     expect(svg).not.toContain("Infinity")
+    expect(svg).not.toMatch(/font-size="-/)
     expect(svg).toBe(defaultSvg)
   }
 })
 
-test('non-finite circle keepout radius falls back to 0 without emitting r="NaN"', () => {
+test('non-finite or negative circle keepout radius falls back to 0 without emitting r="NaN"', () => {
   const baseBoard = {
     type: "pcb_board",
     pcb_board_id: "board0",
@@ -70,6 +72,7 @@ test('non-finite circle keepout radius falls back to 0 without emitting r="NaN"'
     Number.NaN,
     Number.POSITIVE_INFINITY,
     Number.NEGATIVE_INFINITY,
+    -1,
   ]) {
     const svg = convertCircuitJsonToPcbSvg([
       baseBoard,
@@ -85,9 +88,27 @@ test('non-finite circle keepout radius falls back to 0 without emitting r="NaN"'
 
     expect(svg).not.toContain("NaN")
     expect(svg).not.toContain("Infinity")
+    expect(svg).not.toMatch(/r="-/)
     expect(svg).toContain('r="0"')
     expect(svg).toBe(zeroRadiusSvg)
   }
+})
+
+test("non-finite circle keepout radius without pcb_board emits zero NaN in bounds", () => {
+  const svg = convertCircuitJsonToPcbSvg([
+    {
+      type: "pcb_keepout",
+      pcb_keepout_id: "keepout_noboard",
+      shape: "circle",
+      layers: ["top"],
+      center: { x: 5, y: 5 },
+      radius: Number.NaN,
+    },
+  ] as any)
+
+  expect(svg).not.toContain("NaN")
+  expect(svg).not.toContain("Infinity")
+  expect(svg).toContain('r="0"')
 })
 
 test("valid silkscreen font_size and circle keepout radius render verbatim", () => {

@@ -188,7 +188,8 @@ export function createSvgObjectsFromPcbKeepout(
       ])
       const safeRadius =
         typeof circleKeepout.radius === "number" &&
-        Number.isFinite(circleKeepout.radius)
+        Number.isFinite(circleKeepout.radius) &&
+        circleKeepout.radius >= 0
           ? circleKeepout.radius
           : 0
       const scaledRadius = safeRadius * Math.abs(transform.a)
