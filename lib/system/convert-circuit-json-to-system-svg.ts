@@ -81,7 +81,9 @@ export function convertCircuitJsonToSystemSvg(
             rx: formatNumber(
               Math.min(isGroup ? 1.5 : 1, block.width / 10, block.height / 10),
             ),
-            fill: isGroup ? colors.groupFill : colors.componentFill,
+            fill: isGroup
+              ? colors.groupFill
+              : (block.fill ?? colors.componentFill),
             stroke: isGroup ? colors.groupStroke : colors.componentStroke,
             "stroke-width": "0.3",
           }),
