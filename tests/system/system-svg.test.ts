@@ -484,3 +484,35 @@ test("per-connection colors and patterns override themes without changing arrow 
     "custom-connection-styles",
   )
 })
+
+test("compact print typography and authored fills inside resolved box bounds", async () => {
+  const page = {
+    type: "system_block_page",
+    system_block_page_id: "overview",
+    width: 90,
+    height: 17,
+  } as const
+  const input = {
+    type: "system_block_component",
+    system_block_page_id: "overview",
+    system_block_component_id: "input",
+    center: { x: -24, y: 0 },
+    width: 30,
+    height: 10,
+    display_name: "PD IN",
+    fill: "#e9eff7",
+  } as const
+  const regulator = {
+    ...input,
+    system_block_component_id: "regulator",
+    center: { x: 19, y: 0 },
+    width: 40,
+    display_name: "4 × buck-boost",
+    description: "TPS55288 · 5–20 V",
+    fill: "#fdf1df",
+  }
+  const svg = convertCircuitJsonToSystemSvg([page, input, regulator])
+  expect(svg).toContain('font-weight="bold"')
+  expect(svg).toContain("#fdf1df")
+  await expect(svg).toMatchSvgSnapshot(import.meta.path, "compact-print")
+})

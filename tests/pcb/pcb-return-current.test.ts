@@ -353,9 +353,50 @@ const image = {
   image_asset: {
     project_relative_path: "heat.png",
     mimetype: "image/png",
-    url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==",
+    url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAAJUlEQVR4nGNU9dnx/1ZtAYNa8wQGxv8nNf7/zvrJwDqNnQFFBgBP0xBDFDFZ+wAAAABJRU5ErkJggg==",
   },
 }
+
+test("resolve an external heatmap before embedding it in the SVG", async () => {
+  const external = {
+    ...image,
+    image_asset: { ...image.image_asset, url: "https://example.com/heat.png" },
+  }
+  const svg = await convertCircuitJsonToPcbSimulationSvg(
+    [...circuit, external],
+    {
+      ...options,
+      resolveAsset: async (asset) => {
+        expect(asset).toEqual(external.image_asset)
+        return Buffer.from(image.image_asset.url.split(",")[1]!, "base64")
+      },
+    },
+  )
+  expect(svg).toContain(image.image_asset.url)
+  expect(svg).toMatchSvgSnapshot(import.meta.path, "external-heatmap")
+})
+
+test("reject non-image heatmaps before resolving external assets", async () => {
+  const invalid = {
+    ...image,
+    image_asset: {
+      ...image.image_asset,
+      url: "https://example.com/heat.svg",
+      mimetype: "image/svg+xml",
+    },
+  }
+  let calls = 0
+  await expect(
+    convertCircuitJsonToPcbSimulationSvg([...circuit, invalid], {
+      ...options,
+      resolveAsset: async () => {
+        calls++
+        return ""
+      },
+    }),
+  ).rejects.toThrow()
+  expect(calls).toBe(0)
+})
 
 test("image bounds map top-left to (min_x,max_y) and render without decoded grids", () => {
   const svg = convertCircuitJsonToPcbSvg([...circuit, image], {

@@ -7,6 +7,12 @@ import {
   system_block_connection,
 } from "circuit-json"
 
+// Until circuit-json#1087 ships, validate fills with the same optional
+// hex color schema as system connections. The v0.0.571 parser strips them.
+const componentWithFill = system_block_component.extend({
+  fill: system_block_connection.innerType().shape.color,
+})
+
 /** Validate only the selected page and order group backgrounds parent-first. */
 export function prepareSystemPage(
   circuitJson: AnyCircuitElement[],
@@ -44,7 +50,7 @@ export function prepareSystemPage(
     .map((e) => system_block_group.parse(e))
   const components = elements
     .filter((e) => e.type === "system_block_component")
-    .map((e) => system_block_component.parse(e))
+    .map((e) => componentWithFill.parse(e))
   const connections = elements
     .filter((e) => e.type === "system_block_connection")
     .map((e) => system_block_connection.parse(e))
