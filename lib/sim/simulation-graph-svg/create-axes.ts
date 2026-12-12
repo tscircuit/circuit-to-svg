@@ -1,3 +1,4 @@
+import { estimateTextWidth } from "lib/sch/estimate-text-width"
 import type { SvgObject } from "lib/svg-object"
 import { createScopeValueAxes } from "./create-axes/create-scope-value-axes"
 import { formatTickLabel } from "./format-value-with-unit"
@@ -10,6 +11,17 @@ import {
   svgElement,
   textNode,
 } from "./simulation-graph-svg-shared"
+
+// The axis-label style is 12px. Leave room for Inter/Helvetica in place of Arial.
+const labelWidth = (label: string) => estimateTextWidth(label) * 12 * 1.2
+
+export function getValueAxisGutter(axis: AxisInfo): number {
+  const widest = Math.max(
+    ...axis.ticks.map((tick) => labelWidth(formatTickLabel(tick, axis))),
+  )
+  // The label ends 10px before the plot, and the rotated title is 64px away.
+  return Math.max(0, Math.ceil(widest) - 40)
+}
 
 interface AxesOptions {
   timeAxis: AxisInfo
@@ -63,8 +75,15 @@ export function createAxes({
         ]),
   ]
 
+  // Keep the exact endpoints and all grid lines, even when precise labels
+  // need more space than the interior ticks have on a narrow chart.
+  const lastTick = timeAxis.ticks.at(-1)!
+  const lastLabelLeft =
+    scaleX(lastTick) - labelWidth(formatTickLabel(lastTick, timeAxis)) / 2
+  let previousRight = -Infinity
   for (const tick of timeAxis.ticks) {
-    const x = formatNumber(scaleX(tick))
+    const center = scaleX(tick)
+    const x = formatNumber(center)
     children.push(
       svgElement("line", {
         class: "axis-tick axis-tick-x",
@@ -73,6 +92,20 @@ export function createAxes({
         x2: x,
         y2: formatNumber(bottom + 6),
       }),
+    )
+
+    const label = formatTickLabel(tick, timeAxis)
+    const halfWidth = labelWidth(label) / 2
+    if (
+      tick !== timeAxis.ticks[0] &&
+      tick !== lastTick &&
+      (center - halfWidth < previousRight + 6 ||
+        center + halfWidth > lastLabelLeft - 6)
+    ) {
+      continue
+    }
+    previousRight = center + halfWidth
+    children.push(
       svgElement(
         "text",
         {
@@ -81,7 +114,7 @@ export function createAxes({
           y: formatNumber(bottom + 22),
           "text-anchor": "middle",
         },
-        [textNode(formatTickLabel(tick, timeAxis))],
+        [textNode(label)],
       ),
     )
   }
@@ -127,9 +160,9 @@ export function createAxes({
         "text",
         {
           class: "axis-title axis-title-y",
-          x: formatNumber(left - 64),
+          x: formatNumber(MARGIN.left - 64),
           y: formatNumber(MARGIN.top + plotHeight / 2),
-          transform: `rotate(-90 ${formatNumber(left - 64)} ${formatNumber(
+          transform: `rotate(-90 ${formatNumber(MARGIN.left - 64)} ${formatNumber(
             MARGIN.top + plotHeight / 2,
           )})`,
           "text-anchor": "middle",

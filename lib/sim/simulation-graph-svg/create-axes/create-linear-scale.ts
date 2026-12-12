@@ -12,7 +12,7 @@ export function createLinearScale(
   }
 
   const span = domainMax - domainMin
-  if (Math.abs(span) < Number.EPSILON) {
+  if (span === 0) {
     const midpoint = (rangeMin + rangeMax) / 2
     return () => midpoint
   }

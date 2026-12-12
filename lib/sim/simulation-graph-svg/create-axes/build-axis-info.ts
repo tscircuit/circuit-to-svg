@@ -1,8 +1,8 @@
 import type { SimulationExperiment } from "circuit-json"
-import {
-  type AxisInfo,
-  type SimulationTransientGraph,
-  formatNumber,
+import { formatAxisValue } from "../format-value-with-unit"
+import type {
+  AxisInfo,
+  SimulationTransientGraph,
 } from "../simulation-graph-svg-shared"
 
 export function buildAxisInfo(
@@ -34,9 +34,10 @@ export function buildAxisInfo(
   }
 
   const ticks = generateTickValues(min, max)
-  const safeTicks = ticks.length > 0 ? [...ticks] : [min, max]
-  let domainMin = safeTicks[0]!
-  let domainMax = safeTicks[safeTicks.length - 1]!
+  const safeTicks = ticks.length > 1 ? [...ticks] : [min, max]
+  // Rounding a tick on a large offset must never clip an endpoint sample.
+  let domainMin = Math.min(min, safeTicks[0]!)
+  let domainMax = Math.max(max, safeTicks[safeTicks.length - 1]!)
 
   if (applyPadding && safeTicks.length > 1) {
     const tickStep = Math.abs(safeTicks[1]! - safeTicks[0]!)
@@ -102,15 +103,15 @@ export function buildTimeAxisInfo({
       tick > min + minimumEndpointTickDistance &&
       tick < max - minimumEndpointTickDistance,
   )
-  const ticks = sortAndDedupeApproximateNumbers([min, ...interiorTicks, max])
+  const ticks = [min, ...interiorTicks, max]
 
   return {
     domainMin: min,
     domainMax: max,
     ticks,
     tickLabelOverrides: new Map([
-      [min, formatNumber(min)],
-      [max, formatNumber(max)],
+      [min, formatAxisValue(min, span)],
+      [max, formatAxisValue(max, span)],
     ]),
   }
 }
@@ -119,33 +120,27 @@ function getFiniteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined
 }
 
-function sortAndDedupeApproximateNumbers(values: number[]): number[] {
-  const sorted = [...values].sort((a, b) => a - b)
-  const deduped: number[] = []
-
-  for (const value of sorted) {
-    const previous = deduped[deduped.length - 1]
-    if (previous === undefined || Math.abs(value - previous) > 1e-12) {
-      deduped.push(value)
-    }
-  }
-
-  return deduped
-}
-
 function generateTickValues(min: number, max: number, desired = 6): number[] {
   const span = max - min
-  if (!Number.isFinite(span) || span <= Number.EPSILON) {
+  if (!Number.isFinite(span) || span <= 0) {
     return [min, max]
   }
 
   const step = niceStep(span / Math.max(1, desired - 1))
-  const niceMin = Math.floor(min / step) * step
-  const niceMax = Math.ceil(max / step) * step
-  const values: number[] = []
+  const first = Math.floor(min / step)
+  const last = Math.ceil(max / step)
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) {
+    return [min, max]
+  }
 
-  for (let value = niceMin; value <= niceMax + step / 2; value += step) {
-    values.push(Number.parseFloat(value.toPrecision(12)))
+  // Index the grid instead of accumulating fractional steps. This keeps
+  // zero exact and guarantees progress even for a tiny span on a DC offset.
+  const values: number[] = []
+  const decimals = Math.max(0, -Math.floor(Math.log10(step)))
+  for (let index = first; index <= last; index++) {
+    const value = index * step
+    const tick = decimals <= 100 ? Number(value.toFixed(decimals)) : value
+    if (tick !== values.at(-1)) values.push(tick)
   }
 
   return values
