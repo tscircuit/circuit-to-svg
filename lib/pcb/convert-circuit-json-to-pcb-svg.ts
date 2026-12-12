@@ -285,6 +285,13 @@ export function convertCircuitJsonToPcbSvg(
   const circuitJsonForBounds = circuitJson.filter((element) => {
     if (element.type === "pcb_courtyard_rect" && !options?.showCourtyards)
       return false
+    if (element.type === "pcb_solder_paste") {
+      return (
+        !xRayActive &&
+        Boolean(options?.showSolderPaste) &&
+        (!layer || element.layer === layer)
+      )
+    }
     if (element.type === "pcb_soldermask_opening") {
       return (
         Boolean(options?.showSolderMask) && (!layer || element.layer === layer)
