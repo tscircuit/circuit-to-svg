@@ -89,7 +89,10 @@ export function getComprehensivePcbBounds(
         height: circuitJsonElm.height,
         ccwRotationDegrees: circuitJsonElm.ccw_rotation,
       })
-    } else if (circuitJsonElm.type === "pcb_soldermask_opening") {
+    } else if (
+      circuitJsonElm.type === "pcb_soldermask_opening" ||
+      circuitJsonElm.type === "pcb_solder_paste"
+    ) {
       if (circuitJsonElm.shape === "polygon") {
         updateTraceBounds(circuitJsonElm.points)
       } else if (circuitJsonElm.shape === "circle") {
@@ -104,16 +107,12 @@ export function getComprehensivePcbBounds(
           width: circuitJsonElm.width,
           height: circuitJsonElm.height,
           ccwRotationDegrees:
-            circuitJsonElm.shape === "rotated_rect"
+            circuitJsonElm.shape === "rotated_rect" ||
+            circuitJsonElm.shape === "rotated_pill"
               ? circuitJsonElm.ccw_rotation
               : 0,
         })
       }
-    } else if (
-      circuitJsonElm.type === "pcb_solder_paste" &&
-      circuitJsonElm.shape === "polygon"
-    ) {
-      updateTraceBounds(circuitJsonElm.points)
     } else if (circuitJsonElm.type === "pcb_smtpad") {
       const pad = circuitJsonElm
       if (pad.shape === "rect" || pad.shape === "pill") {
@@ -466,11 +465,12 @@ export function getComprehensivePcbBounds(
     }
   }
 
+  // A layer filter can leave no visible geometry. Keep its SVG transform finite.
   return {
-    minX,
-    minY,
-    maxX,
-    maxY,
+    minX: hasBounds ? minX : 0,
+    minY: hasBounds ? minY : 0,
+    maxX: hasBounds ? maxX : 0,
+    maxY: hasBounds ? maxY : 0,
     boardMinX,
     boardMinY,
     boardMaxX,

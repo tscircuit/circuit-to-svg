@@ -1,6 +1,6 @@
 import { stringifySvg } from "lib/utils/stringify-svg"
-import type { Point, AnyCircuitElement, PcbPanel } from "circuit-json"
-import { distance } from "circuit-json"
+import type { AnyCircuitElement } from "circuit-json"
+import { getComprehensivePcbBounds } from "./get-pcb-bounds-from-circuit-json"
 import { type INode as SvgObject } from "svgson"
 import {
   applyToPoint,
@@ -34,11 +34,6 @@ export function convertCircuitJsonToSolderPasteMask(
   circuitJson: AnyCircuitElement[],
   options: Options,
 ): string {
-  let minX = Number.POSITIVE_INFINITY
-  let minY = Number.POSITIVE_INFINITY
-  let maxX = Number.NEGATIVE_INFINITY
-  let maxY = Number.NEGATIVE_INFINITY
-
   // Filter to include only pcb_board and pcb_solder_paste elements for the specified layer
   const filteredCircuitJson = circuitJson.filter(
     (elm) =>
@@ -47,32 +42,8 @@ export function convertCircuitJsonToSolderPasteMask(
       (elm.type === "pcb_solder_paste" && elm.layer === options.layer),
   )
 
-  // Process filtered elements to determine bounds
-  for (const item of filteredCircuitJson) {
-    if (item.type === "pcb_board") {
-      if (
-        item.outline &&
-        Array.isArray(item.outline) &&
-        item.outline.length >= 3
-      ) {
-        updateBoundsToIncludeOutline(item.outline)
-      } else if ("center" in item && "width" in item && "height" in item) {
-        updateBounds(item.center, item.width, item.height)
-      }
-    } else if (item.type === "pcb_panel") {
-      const panel = item as PcbPanel
-      const width = distance.parse(panel.width)
-      const height = distance.parse(panel.height)
-      if (width !== undefined && height !== undefined) {
-        const center = panel.center ?? { x: width / 2, y: height / 2 }
-        updateBounds(center, width, height)
-      }
-    } else if (item.type === "pcb_solder_paste" && item.shape === "polygon") {
-      updateBoundsToIncludeOutline(item.points)
-    } else if (item.type === "pcb_solder_paste" && "x" in item && "y" in item) {
-      updateBounds({ x: item.x, y: item.y }, 0, 0)
-    }
-  }
+  const { minX, minY, maxX, maxY } =
+    getComprehensivePcbBounds(filteredCircuitJson)
 
   const padding = 1 // Consistent with reference code
   const circuitWidth = maxX - minX + 2 * padding
@@ -173,24 +144,6 @@ export function convertCircuitJsonToSolderPasteMask(
   } catch (error) {
     console.error("Error stringifying SVG object:", error)
     throw error
-  }
-
-  function updateBounds(center: any, width: any, height: any) {
-    const halfWidth = width / 2
-    const halfHeight = height / 2
-    minX = Math.min(minX, center.x - halfWidth)
-    minY = Math.min(minY, center.y - halfHeight)
-    maxX = Math.max(maxX, center.x + halfWidth)
-    maxY = Math.max(maxY, center.y + halfHeight)
-  }
-
-  function updateBoundsToIncludeOutline(outline: Point[]) {
-    for (const point of outline) {
-      minX = Math.min(minX, point.x)
-      minY = Math.min(minY, point.y)
-      maxX = Math.max(maxX, point.x)
-      maxY = Math.max(maxY, point.y)
-    }
   }
 }
 
