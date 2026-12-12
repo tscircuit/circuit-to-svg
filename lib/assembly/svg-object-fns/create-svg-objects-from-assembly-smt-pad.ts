@@ -15,8 +15,14 @@ export function createSvgObjectsFromAssemblySmtPad(
     const width = pad.width * Math.abs(transform.a)
     const height = pad.height * Math.abs(transform.d)
     const [x, y] = applyToPoint(transform, [pad.x, pad.y])
-    const scaledBorderRadius =
-      ((pad as any).rect_border_radius ?? 0) * Math.abs(transform.a)
+    const cornerRadiusValue = pad.corner_radius ?? pad.rect_border_radius ?? 0
+    const roundedCorners: Record<string, string> =
+      cornerRadiusValue > 0
+        ? {
+            rx: (cornerRadiusValue * Math.abs(transform.a)).toString(),
+            ry: (cornerRadiusValue * Math.abs(transform.d)).toString(),
+          }
+        : {}
 
     if (pad.shape === "rotated_rect" && pad.ccw_rotation) {
       return [
@@ -32,12 +38,7 @@ export function createSvgObjectsFromAssemblySmtPad(
             height: height.toString(),
             transform: `translate(${x} ${y}) rotate(${-pad.ccw_rotation})`,
             "data-layer": pad.layer,
-            ...(scaledBorderRadius
-              ? {
-                  rx: scaledBorderRadius.toString(),
-                  ry: scaledBorderRadius.toString(),
-                }
-              : {}),
+            ...roundedCorners,
           },
           value: "",
           children: [],
@@ -57,12 +58,7 @@ export function createSvgObjectsFromAssemblySmtPad(
           width: width.toString(),
           height: height.toString(),
           "data-layer": pad.layer,
-          ...(scaledBorderRadius
-            ? {
-                rx: scaledBorderRadius.toString(),
-                ry: scaledBorderRadius.toString(),
-              }
-            : {}),
+          ...roundedCorners,
         },
         value: "",
         children: [],
@@ -70,11 +66,36 @@ export function createSvgObjectsFromAssemblySmtPad(
     ]
   }
 
-  if (pad.shape === "pill") {
+  if (pad.shape === "pill" || pad.shape === "rotated_pill") {
     const width = pad.width * Math.abs(transform.a)
     const height = pad.height * Math.abs(transform.d)
-    const radius = pad.radius * Math.abs(transform.a)
+    const baseRadius = pad.radius ?? Math.min(pad.width, pad.height) / 2
+    const rx = baseRadius * Math.abs(transform.a)
+    const ry = baseRadius * Math.abs(transform.d)
     const [x, y] = applyToPoint(transform, [pad.x, pad.y])
+
+    if (pad.shape === "rotated_pill" && pad.ccw_rotation) {
+      return [
+        {
+          name: "rect",
+          type: "element",
+          attributes: {
+            class: "assembly-pad",
+            fill: PAD_COLOR,
+            x: (-width / 2).toString(),
+            y: (-height / 2).toString(),
+            width: width.toString(),
+            height: height.toString(),
+            rx: rx.toString(),
+            ry: ry.toString(),
+            transform: `translate(${x} ${y}) rotate(${-pad.ccw_rotation})`,
+            "data-layer": pad.layer,
+          },
+          value: "",
+          children: [],
+        },
+      ]
+    }
 
     return [
       {
@@ -87,8 +108,8 @@ export function createSvgObjectsFromAssemblySmtPad(
           y: (y - height / 2).toString(),
           width: width.toString(),
           height: height.toString(),
-          rx: radius.toString(),
-          ry: radius.toString(),
+          rx: rx.toString(),
+          ry: ry.toString(),
           "data-layer": pad.layer,
         },
         value: "",

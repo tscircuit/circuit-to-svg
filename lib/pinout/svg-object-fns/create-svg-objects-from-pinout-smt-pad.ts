@@ -15,6 +15,14 @@ export function createSvgObjectsFromPinoutSmtPad(
     const width = pad.width * Math.abs(transform.a)
     const height = pad.height * Math.abs(transform.d)
     const [x, y] = applyToPoint(transform, [pad.x, pad.y])
+    const cornerRadiusValue = pad.corner_radius ?? pad.rect_border_radius ?? 0
+    const roundedCorners: Record<string, string> =
+      cornerRadiusValue > 0
+        ? {
+            rx: (cornerRadiusValue * Math.abs(transform.a)).toString(),
+            ry: (cornerRadiusValue * Math.abs(transform.d)).toString(),
+          }
+        : {}
 
     if (pad.shape === "rotated_rect" && pad.ccw_rotation) {
       return [
@@ -28,6 +36,58 @@ export function createSvgObjectsFromPinoutSmtPad(
             y: (-height / 2).toString(),
             width: width.toString(),
             height: height.toString(),
+            transform: `translate(${x} ${y}) rotate(${-pad.ccw_rotation})`,
+            "data-layer": pad.layer,
+            ...roundedCorners,
+          },
+          value: "",
+          children: [],
+        },
+      ]
+    }
+
+    return [
+      {
+        name: "rect",
+        type: "element",
+        attributes: {
+          class: "pinout-pad",
+          fill: PAD_COLOR,
+          x: (x - width / 2).toString(),
+          y: (y - height / 2).toString(),
+          width: width.toString(),
+          height: height.toString(),
+          "data-layer": pad.layer,
+          ...roundedCorners,
+        },
+        value: "",
+        children: [],
+      },
+    ]
+  }
+
+  if (pad.shape === "pill" || pad.shape === "rotated_pill") {
+    const width = pad.width * Math.abs(transform.a)
+    const height = pad.height * Math.abs(transform.d)
+    const baseRadius = pad.radius ?? Math.min(pad.width, pad.height) / 2
+    const rx = baseRadius * Math.abs(transform.a)
+    const ry = baseRadius * Math.abs(transform.d)
+    const [x, y] = applyToPoint(transform, [pad.x, pad.y])
+
+    if (pad.shape === "rotated_pill" && pad.ccw_rotation) {
+      return [
+        {
+          name: "rect",
+          type: "element",
+          attributes: {
+            class: "pinout-pad",
+            fill: PAD_COLOR,
+            x: (-width / 2).toString(),
+            y: (-height / 2).toString(),
+            width: width.toString(),
+            height: height.toString(),
+            rx: rx.toString(),
+            ry: ry.toString(),
             transform: `translate(${x} ${y}) rotate(${-pad.ccw_rotation})`,
             "data-layer": pad.layer,
           },
@@ -48,33 +108,8 @@ export function createSvgObjectsFromPinoutSmtPad(
           y: (y - height / 2).toString(),
           width: width.toString(),
           height: height.toString(),
-          "data-layer": pad.layer,
-        },
-        value: "",
-        children: [],
-      },
-    ]
-  }
-
-  if (pad.shape === "pill") {
-    const width = pad.width * Math.abs(transform.a)
-    const height = pad.height * Math.abs(transform.d)
-    const radius = pad.radius * Math.abs(transform.a)
-    const [x, y] = applyToPoint(transform, [pad.x, pad.y])
-
-    return [
-      {
-        name: "rect",
-        type: "element",
-        attributes: {
-          class: "pinout-pad",
-          fill: PAD_COLOR,
-          x: (x - width / 2).toString(),
-          y: (y - height / 2).toString(),
-          width: width.toString(),
-          height: height.toString(),
-          rx: radius.toString(),
-          ry: radius.toString(),
+          rx: rx.toString(),
+          ry: ry.toString(),
           "data-layer": pad.layer,
         },
         value: "",
