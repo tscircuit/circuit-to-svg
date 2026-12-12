@@ -1,7 +1,7 @@
 import {
   getSimulationReturnCurrentGridJsonSchema,
   simulation_pcb_return_current_field,
-  simulation_return_current_image_asset,
+  simulation_pcb_return_current_heatmap,
   type AnyCircuitElement,
   type Asset,
 } from "circuit-json"
@@ -71,9 +71,13 @@ export async function convertCircuitJsonToPcbSimulationSvg(
         options.resolveAsset &&
         !element.image_asset.url.startsWith("data:")
       ) {
-        const asset = simulation_return_current_image_asset.parse(
-          element.image_asset,
-        )
+        const { image_asset: asset } =
+          simulation_pcb_return_current_heatmap.parse(element)
+        // Newer circuit-json versions use the generic asset schema for heatmaps.
+        if (asset.mimetype !== "image/png" && asset.mimetype !== "image/webp")
+          throw new Error("Expected a PNG or WebP return-current heatmap")
+        if (!asset.project_relative_path || !URL.canParse(asset.url))
+          throw new Error("Invalid return-current heatmap asset")
         const bytes = await assetBytes(asset, options)
         let binary = ""
         for (const byte of bytes) binary += String.fromCharCode(byte)
