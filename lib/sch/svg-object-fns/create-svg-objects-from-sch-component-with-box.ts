@@ -29,13 +29,36 @@ export const createSvgObjectsFromSchematicComponentWithBox = ({
 }): SvgObject[] => {
   const svgObjects: SvgObject[] = []
 
+  if (
+    !schComponent.center ||
+    typeof schComponent.center.x !== "number" ||
+    typeof schComponent.center.y !== "number" ||
+    !Number.isFinite(schComponent.center.x) ||
+    !Number.isFinite(schComponent.center.y)
+  ) {
+    return svgObjects
+  }
+
+  const safeWidth =
+    typeof schComponent.size?.width === "number" &&
+    Number.isFinite(schComponent.size.width) &&
+    schComponent.size.width >= 0
+      ? schComponent.size.width
+      : 0
+  const safeHeight =
+    typeof schComponent.size?.height === "number" &&
+    Number.isFinite(schComponent.size.height) &&
+    schComponent.size.height >= 0
+      ? schComponent.size.height
+      : 0
+
   const componentScreenTopLeft = applyToPoint(transform, {
-    x: schComponent.center.x - schComponent.size.width / 2,
-    y: schComponent.center.y + schComponent.size.height / 2,
+    x: schComponent.center.x - safeWidth / 2,
+    y: schComponent.center.y + safeHeight / 2,
   })
   const componentScreenBottomRight = applyToPoint(transform, {
-    x: schComponent.center.x + schComponent.size.width / 2,
-    y: schComponent.center.y - schComponent.size.height / 2,
+    x: schComponent.center.x + safeWidth / 2,
+    y: schComponent.center.y - safeHeight / 2,
   })
   const componentScreenWidth =
     componentScreenBottomRight.x - componentScreenTopLeft.x
