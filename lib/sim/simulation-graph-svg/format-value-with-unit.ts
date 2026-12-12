@@ -36,6 +36,15 @@ function formatScopeNumber(value: number): string {
   return Number.parseFloat(value.toFixed(maximumFractionDigits)).toString()
 }
 
+// SVG pixel coordinates use six decimal places. Axis values are in physical
+// units and can be much smaller, or vary slightly around a large offset.
+export function formatAxisValue(value: number, span: number): string {
+  if (!Number.isFinite(value) || value === 0) return "0"
+  const rounded = Number(value.toPrecision(12))
+  const display = Math.abs(rounded - value) <= span * 1e-6 ? rounded : value
+  return Math.abs(display) < 1e-3 ? display.toExponential() : display.toString()
+}
+
 export function formatTickLabel(value: number, axis: AxisInfo): string {
   const overriddenLabel = axis.tickLabelOverrides?.get(value)
   if (overriddenLabel !== undefined) return overriddenLabel
@@ -48,6 +57,9 @@ export function formatTickLabel(value: number, axis: AxisInfo): string {
   const precision = getTickLabelPrecisionForSpan(span)
   const factor = 10 ** precision
   const rounded = Math.round(value * factor) / factor
+  // Fall back only when the usual decimal rounding loses axis resolution.
+  if (Math.abs(value - rounded) > span * 1e-6)
+    return formatAxisValue(value, span)
   const fixed = rounded.toFixed(precision)
   return fixed
     .replace(/\.0+$/, "")

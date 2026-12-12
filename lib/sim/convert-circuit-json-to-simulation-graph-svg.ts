@@ -14,7 +14,10 @@ import {
   normalizeSimulationAnalysisResults,
 } from "./normalize-simulation-analysis-results"
 export type { AcSweepView } from "./normalize-simulation-analysis-results"
-import { createAxes } from "./simulation-graph-svg/create-axes"
+import {
+  createAxes,
+  getValueAxisGutter,
+} from "./simulation-graph-svg/create-axes"
 import {
   buildAxisInfo,
   buildTimeAxisInfo,
@@ -34,6 +37,7 @@ import { getLegendBounds } from "./simulation-graph-svg/create-legend/get-legend
 import { createScopeLegend } from "./simulation-graph-svg/create-legend/create-scope-legend"
 import { getScopeAxisGutters } from "./simulation-graph-svg/create-legend/get-scope-axis-gutters"
 import { getScopeLegendGridLayout } from "./simulation-graph-svg/create-legend/get-scope-legend-grid-layout"
+import { formatAxisValue } from "./simulation-graph-svg/format-value-with-unit"
 import { prepareSimulationGraphs } from "./simulation-graph-svg/prepare-simulation-graphs"
 import {
   DEFAULT_HEIGHT,
@@ -152,15 +156,14 @@ export function convertCircuitJsonToSimulationGraphSvg({
   const usesScopeTraceDisplay = preparedGraphs.some(
     (entry) => entry.usesScopeTraceDisplay,
   )
-  const scopeAxisGutters = usesScopeTraceDisplay
+  const axisGutters = usesScopeTraceDisplay
     ? getScopeAxisGutters(preparedGraphs.length)
-    : { left: 0, right: 0 }
+    : { left: getValueAxisGutter(valueAxis), right: 0 }
+  const chartWidth = width + axisGutters.left + axisGutters.right
   const regularLegendBounds = usesScopeTraceDisplay
     ? null
-    : getLegendBounds({ graphs: preparedGraphs, width, height })
-  const outputWidth =
-    regularLegendBounds?.width ??
-    width + scopeAxisGutters.left + scopeAxisGutters.right
+    : getLegendBounds({ graphs: preparedGraphs, width: chartWidth, height })
+  const outputWidth = regularLegendBounds?.width ?? chartWidth
   const scopeLegendLayout = usesScopeTraceDisplay
     ? getScopeLegendGridLayout(preparedGraphs.length, outputWidth)
     : null
@@ -170,7 +173,7 @@ export function convertCircuitJsonToSimulationGraphSvg({
 
   const plotWidth = Math.max(1, width - MARGIN.left - MARGIN.right)
   const plotHeight = Math.max(1, height - MARGIN.top - MARGIN.bottom)
-  const plotLeft = MARGIN.left + scopeAxisGutters.left
+  const plotLeft = MARGIN.left + axisGutters.left
 
   const scaleX = createLinearScale(
     timeAxis.domainMin,
@@ -223,7 +226,7 @@ export function convertCircuitJsonToSimulationGraphSvg({
     }),
     usesScopeTraceDisplay
       ? createScopeLegend(preparedGraphs, outputWidth, height)
-      : createLegend(preparedGraphs, width),
+      : createLegend(preparedGraphs, chartWidth),
     ...(titleNode ? [titleNode] : []),
   ]
 
@@ -254,10 +257,20 @@ export function convertCircuitJsonToSimulationGraphSvg({
 
 const buildLogarithmicAxisInfo = (logarithmicCoordinates: number[]) => {
   const axisInfo = buildAxisInfo(logarithmicCoordinates)
+  const spanHz = 10 ** axisInfo.domainMax - 10 ** axisInfo.domainMin
   return {
     ...axisInfo,
     tickLabelOverrides: new Map(
-      axisInfo.ticks.map((tick) => [tick, formatNumber(10 ** tick)]),
+      axisInfo.ticks.map((tick) => {
+        const hz = 10 ** tick
+        const label = formatNumber(hz)
+        return [
+          tick,
+          label === "0" || Math.abs(Number(label) - hz) > spanHz * 1e-6
+            ? formatAxisValue(hz, spanHz)
+            : label,
+        ]
+      }),
     ),
   }
 }
