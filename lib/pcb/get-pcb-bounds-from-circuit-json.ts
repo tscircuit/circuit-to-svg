@@ -684,10 +684,17 @@ export function getComprehensivePcbBounds(
       const radiusX = distance.parse(item.radius_x)
       const radiusY = distance.parse(item.radius_y)
       if (radiusX !== undefined && radiusY !== undefined) {
+        // A rotated ellipse's axis-aligned half-extents are
+        // sqrt((rx*cos)^2 + (ry*sin)^2) and sqrt((rx*sin)^2 + (ry*cos)^2).
+        const angleRadians = ((item.ccw_rotation ?? 0) * Math.PI) / 180
+        const cos = Math.cos(angleRadians)
+        const sin = Math.sin(angleRadians)
+        const halfWidth = Math.hypot(radiusX * cos, radiusY * sin)
+        const halfHeight = Math.hypot(radiusX * sin, radiusY * cos)
         updateBounds({
           center: item.center,
-          width: radiusX * 2,
-          height: radiusY * 2,
+          width: halfWidth * 2,
+          height: halfHeight * 2,
         })
       }
     } else if (item.type === "pcb_silkscreen_pill") {
