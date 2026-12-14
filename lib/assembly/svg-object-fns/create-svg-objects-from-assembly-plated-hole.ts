@@ -16,6 +16,35 @@ type HoleWithRectPadOffsets = {
   hole_offset_y?: number
 }
 
+function createPillPath(
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+): string {
+  if (width > height) {
+    const radiusY = height / 2
+    const straightLength = width - height
+    return (
+      `M${cx - straightLength / 2},${cy - radiusY} ` +
+      `h${straightLength} ` +
+      `a${radiusY},${radiusY} 0 0 1 0,${height} ` +
+      `h-${straightLength} ` +
+      `a${radiusY},${radiusY} 0 0 1 0,-${height} z`
+    )
+  }
+
+  const radiusX = width / 2
+  const straightLength = height - width
+  return (
+    `M${cx - radiusX},${cy - straightLength / 2} ` +
+    `v${straightLength} ` +
+    `a${radiusX},${radiusX} 0 0 0 ${width},0 ` +
+    `v-${straightLength} ` +
+    `a${radiusX},${radiusX} 0 0 0 -${width},0 z`
+  )
+}
+
 export function createSvgObjectsFromAssemblyPlatedHole(
   hole: PCBPlatedHole,
   ctx: AssemblySvgContext,
@@ -28,10 +57,7 @@ export function createSvgObjectsFromAssemblyPlatedHole(
     const scaledOuterHeight = hole.outer_height * Math.abs(transform.a)
     const scaledHoleWidth = hole.hole_width * Math.abs(transform.a)
     const scaledHoleHeight = hole.hole_height * Math.abs(transform.a)
-
-    const outerRadiusX = scaledOuterWidth / 2
-    const straightLength = scaledOuterHeight - scaledOuterWidth
-    const innerRadiusX = scaledHoleWidth / 2
+    const ccwRotation = hole.ccw_rotation ?? 0
 
     return [
       {
@@ -45,12 +71,7 @@ export function createSvgObjectsFromAssemblyPlatedHole(
             attributes: {
               class: "assembly-hole-outer",
               fill: PAD_COLOR,
-              d:
-                `M${x - outerRadiusX},${y - straightLength / 2} ` +
-                `v${straightLength} ` +
-                `a${outerRadiusX},${outerRadiusX} 0 0 0 ${scaledOuterWidth},0 ` +
-                `v-${straightLength} ` +
-                `a${outerRadiusX},${outerRadiusX} 0 0 0 -${scaledOuterWidth},0 z`,
+              d: createPillPath(x, y, scaledOuterWidth, scaledOuterHeight),
             },
             value: "",
             children: [],
@@ -62,19 +83,16 @@ export function createSvgObjectsFromAssemblyPlatedHole(
             attributes: {
               class: "assembly-hole-inner",
               fill: HOLE_COLOR,
-              d:
-                `M${x - innerRadiusX},${y - (scaledHoleHeight - scaledHoleWidth) / 2} ` +
-                `v${scaledHoleHeight - scaledHoleWidth} ` +
-                `a${innerRadiusX},${innerRadiusX} 0 0 0 ${scaledHoleWidth},0 ` +
-                `v-${scaledHoleHeight - scaledHoleWidth} ` +
-                `a${innerRadiusX},${innerRadiusX} 0 0 0 -${scaledHoleWidth},0 z`,
+              d: createPillPath(x, y, scaledHoleWidth, scaledHoleHeight),
             },
             value: "",
             children: [],
           },
         ],
         value: "",
-        attributes: {},
+        attributes: ccwRotation
+          ? { transform: `rotate(${-ccwRotation} ${x} ${y})` }
+          : {},
       },
     ]
   }
@@ -141,8 +159,8 @@ export function createSvgObjectsFromAssemblyPlatedHole(
 
     const holeRadius = scaledHoleDiameter / 2
     const [holeCx, holeCy] = applyToPoint(transform, [
-      circularHole.x + circularHole.hole_offset_x,
-      circularHole.y + circularHole.hole_offset_y,
+      circularHole.x + (circularHole.hole_offset_x ?? 0),
+      circularHole.y + (circularHole.hole_offset_y ?? 0),
     ])
 
     return [
