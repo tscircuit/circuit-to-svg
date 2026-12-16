@@ -28,7 +28,7 @@ export function createPcbTraceStroke(
     color,
     className,
     dataType,
-    shapeRendering = "crispEdges",
+    shapeRendering,
   }: {
     color: string
     className: string
@@ -37,6 +37,7 @@ export function createPcbTraceStroke(
   },
   extraAttributes?: Record<string, string>,
 ): SvgObject {
+  const strokeWidth = getPcbTraceStrokeWidth({ width, transform })
   const [x1, y1] = applyToPoint(transform, [start.x, start.y])
   const [x2, y2] = applyToPoint(transform, [end.x, end.y])
   return {
@@ -49,10 +50,13 @@ export function createPcbTraceStroke(
       stroke: color,
       fill: "none",
       d: `M ${x1} ${y1} L ${x2} ${y2}`,
-      "stroke-width": String(getPcbTraceStrokeWidth({ width, transform })),
+      "stroke-width": String(strokeWidth),
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
-      "shape-rendering": shapeRendering,
+      // Pixel snapping can erase an entire subpixel horizontal or vertical run.
+      "shape-rendering":
+        shapeRendering ??
+        (strokeWidth < 1 ? "geometricPrecision" : "crispEdges"),
       "data-type": dataType,
       "data-pcb-layer": layer,
       ...extraAttributes,

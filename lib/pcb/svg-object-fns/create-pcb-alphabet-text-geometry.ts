@@ -71,7 +71,10 @@ export function createPcbAlphabetTextGeometry(
   for (let lineIndex = 0; lineIndex < textLines.length; lineIndex++) {
     const line = textLines[lineIndex] ?? ""
     const lineWidth = lineWidths[lineIndex] ?? 0
-    let x = -lineWidth / 2
+    let x = -getHorizontalAnchorPosition(anchorAlignment, {
+      minX: 0,
+      maxX: lineWidth,
+    })
 
     for (const char of line) {
       if (char === " ") {
