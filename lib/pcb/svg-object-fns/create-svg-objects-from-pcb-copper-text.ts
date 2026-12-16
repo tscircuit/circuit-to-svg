@@ -1,3 +1,4 @@
+import { lineAlphabet, textMetrics } from "@tscircuit/alphabet"
 import type { PcbCopperText } from "circuit-json"
 import type { INode as SvgObject } from "svgson"
 import {
@@ -16,10 +17,9 @@ import {
   getAnchorOffsetForBounds,
 } from "./create-pcb-alphabet-text-geometry"
 
-const CHAR_WIDTH = 1.0
-const CHAR_SPACING = 0.2
-const LINE_HEIGHT = 1.4
-const FONT_SCALE = 0.53
+// Measure the capital centerlines in the alphabet’s native coordinate system.
+const capY = lineAlphabet.H!.flatMap(({ y1, y2 }) => [y1, y2])
+const capHeight = Math.max(...capY) - Math.min(...capY)
 
 let maskIdCounter = 0
 
@@ -58,29 +58,31 @@ export function createSvgObjectsFromPcbCopperText(
   const isBottom = layerName === "bottom"
   const applyMirror = isBottom ? true : is_mirrored === true
 
-  if (is_knockout) {
-    const scaledFontSize = fontSizeNum * FONT_SCALE
-    const geometry = createPcbAlphabetTextGeometry({
-      text,
-      anchorAlignment: anchor_alignment,
-      fontSize: scaledFontSize,
-      charAdvance: (CHAR_WIDTH + CHAR_SPACING) * scaledFontSize,
-      spaceAdvance: (CHAR_WIDTH + CHAR_SPACING) * scaledFontSize * 0.6,
-      trailingSpacing: CHAR_SPACING * scaledFontSize,
-      lineHeight: scaledFontSize * LINE_HEIGHT,
-      mapSegment: (segment, offsetX, offsetY, fontSize) => ({
-        x1: offsetX + segment.x1 * fontSize,
-        y1: offsetY + (1 - segment.y1) * fontSize,
-        x2: offsetX + segment.x2 * fontSize,
-        y2: offsetY + (1 - segment.y2) * fontSize,
-      }),
-    })
-    if (!geometry.bounds || !geometry.pathData) return []
+  // Round stroke caps extend half a stroke beyond each end of the path.
+  const strokeWidth = fontSizeNum * 0.15
+  const em = (fontSizeNum - strokeWidth) / capHeight
+  const geometry = createPcbAlphabetTextGeometry({
+    text,
+    anchorAlignment: anchor_alignment,
+    fontSize: em,
+    charAdvance: textMetrics.glyphWidthRatio * em,
+    spaceAdvance: textMetrics.spaceWidthRatio * em,
+    trailingSpacing: textMetrics.letterSpacingRatio * em,
+    lineHeight: textMetrics.lineHeightRatio * em,
+    mapSegment: (segment, offsetX, offsetY, fontSize) => ({
+      x1: offsetX + segment.x1 * fontSize,
+      y1: offsetY + (1 - segment.y1) * fontSize,
+      x2: offsetX + segment.x2 * fontSize,
+      y2: offsetY + (1 - segment.y2) * fontSize,
+    }),
+  })
+  if (!geometry.bounds || !geometry.pathData) return []
 
-    const padLeft = knockout_padding?.left ?? scaledFontSize * 0.5
-    const padRight = knockout_padding?.right ?? scaledFontSize * 0.5
-    const padTop = knockout_padding?.top ?? scaledFontSize * 0.3
-    const padBottom = knockout_padding?.bottom ?? scaledFontSize * 0.3
+  if (is_knockout) {
+    const padLeft = knockout_padding?.left ?? fontSizeNum * 0.5
+    const padRight = knockout_padding?.right ?? fontSizeNum * 0.5
+    const padTop = knockout_padding?.top ?? fontSizeNum * 0.3
+    const padBottom = knockout_padding?.bottom ?? fontSizeNum * 0.3
 
     const rectX = geometry.bounds.minX - padLeft
     const rectY = geometry.bounds.minY - padTop
@@ -88,7 +90,6 @@ export function createSvgObjectsFromPcbCopperText(
       geometry.bounds.maxX - geometry.bounds.minX + padLeft + padRight
     const rectH =
       geometry.bounds.maxY - geometry.bounds.minY + padTop + padBottom
-    const strokeWidth = scaledFontSize * 0.15
     const knockoutBounds = {
       minX: rectX,
       minY: rectY,
@@ -195,24 +196,6 @@ export function createSvgObjectsFromPcbCopperText(
     ]
   }
 
-  const scaledFontSize = fontSizeNum * FONT_SCALE
-  const geometry = createPcbAlphabetTextGeometry({
-    text,
-    anchorAlignment: anchor_alignment,
-    fontSize: scaledFontSize,
-    charAdvance: (CHAR_WIDTH + CHAR_SPACING) * scaledFontSize,
-    spaceAdvance: (CHAR_WIDTH + CHAR_SPACING) * scaledFontSize * 0.6,
-    trailingSpacing: CHAR_SPACING * scaledFontSize,
-    lineHeight: scaledFontSize * LINE_HEIGHT,
-    mapSegment: (segment, offsetX, offsetY, fontSize) => ({
-      x1: offsetX + segment.x1 * fontSize,
-      y1: offsetY + (1 - segment.y1) * fontSize,
-      x2: offsetX + segment.x2 * fontSize,
-      y2: offsetY + (1 - segment.y2) * fontSize,
-    }),
-  })
-  if (!geometry.pathData) return []
-
   const textTransform = matrixToString(
     compose(
       translate(ax, ay),
@@ -221,8 +204,6 @@ export function createSvgObjectsFromPcbCopperText(
       scale(scaleFactor, scaleFactor),
     ),
   )
-
-  const strokeWidth = scaledFontSize * 0.15
 
   return [
     {

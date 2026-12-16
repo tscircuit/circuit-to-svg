@@ -60,7 +60,14 @@ export function getPcbTraceSegments(
 
     if (!layer) continue
 
-    if (isSamePoint(startAnchor, endAnchor)) continue
+    // A standalone zero-length wire is a round copper dot. Coincident
+    // points at via transitions and within longer routes are still joints.
+    const standaloneWire =
+      route.length === 2 &&
+      start.route_type === "wire" &&
+      end.route_type === "wire" &&
+      start.layer === end.layer
+    if (!standaloneWire && isSamePoint(startAnchor, endAnchor)) continue
 
     const startIsInsideCopperPour = isInsideCopperPour(start)
     const endIsInsideCopperPour = isInsideCopperPour(end)
