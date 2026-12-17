@@ -29,6 +29,8 @@ const DIMENSION_TEXT_Y = 30
 const DIMENSION_LINE_Y = 47
 /** Gap between a conductor's top and its label. */
 const CONDUCTOR_LABEL_GAP_PX = 12
+/** Estimated advance of one 13 px label character, used to keep conductor labels apart. */
+const LABEL_CHARACTER_WIDTH_PX = 7.5
 /** Dielectrics thinner than this on screen are not labelled inside. */
 const MIN_LABELLED_DIELECTRIC_PX = 28
 
@@ -124,7 +126,8 @@ export function createCrossSectionDrawingSvgObjects({
       }),
     )
   }
-  for (const conductor of crossSection.conductors) {
+  const placedLabels: LabelSpan[] = []
+  for (const conductor of ownTraceFirst({ crossSection })) {
     const isOwnTrace = conductor.pcb_trace_id === crossSection.pcb_trace_id
     const x = toScreenX(conductor.x - conductor.width / 2)
     const y = toScreenY(conductor.z + conductor.thickness)
@@ -149,6 +152,12 @@ export function createCrossSectionDrawingSvgObjects({
           "stroke-width": strokeWidth,
         },
       }),
+    )
+    const span = labelSpan({ text: label, centerX: x + width / 2, y })
+    if (placedLabels.some((placed) => labelsOverlap({ a: placed, b: span })))
+      continue
+    placedLabels.push(span)
+    svgObjects.push(
       createSvgText({
         textContent: label,
         x: x + width / 2,
@@ -169,6 +178,47 @@ export function createCrossSectionDrawingSvgObjects({
     }),
   )
   return svgObjects
+}
+
+/** A conductor label's estimated horizontal extent and baseline, in pixels. */
+interface LabelSpan {
+  left: number
+  right: number
+  y: number
+}
+
+/** Conductors in record order, with the span's own trace moved first so its label always shows. */
+function ownTraceFirst({
+  crossSection,
+}: {
+  crossSection: SimulationPcbTraceCrossSection
+}): SimulationPcbTraceCrossSection["conductors"] {
+  const own = crossSection.conductors.filter(
+    (conductor) => conductor.pcb_trace_id === crossSection.pcb_trace_id,
+  )
+  const others = crossSection.conductors.filter(
+    (conductor) => conductor.pcb_trace_id !== crossSection.pcb_trace_id,
+  )
+  return [...own, ...others]
+}
+
+/** Estimate where a centred label sits above a conductor whose top is at `y`. */
+function labelSpan({
+  text,
+  centerX,
+  y,
+}: {
+  text: string
+  centerX: number
+  y: number
+}): LabelSpan {
+  const halfWidth = (text.length * LABEL_CHARACTER_WIDTH_PX) / 2
+  return { left: centerX - halfWidth, right: centerX + halfWidth, y }
+}
+
+/** Labels on the same baseline collide when their extents meet. */
+function labelsOverlap({ a, b }: { a: LabelSpan; b: LabelSpan }): boolean {
+  return a.y === b.y && a.left < b.right && b.left < a.right
 }
 
 /** Witness lines, a double-headed arrow and the width reading above the own trace. */
