@@ -375,7 +375,7 @@ export function getComprehensivePcbBounds(
         anchorAlignment: circuitJsonElm.anchor_alignment as NinePointAnchor,
         ccwRotationDegrees:
           circuitJsonElm.type === "pcb_fabrication_note_text"
-            ? (circuitJsonElm.ccw_rotation ?? 1)
+            ? (circuitJsonElm.ccw_rotation ?? 0)
             : 0,
       })
     } else if (circuitJsonElm.type === "pcb_cutout") {
