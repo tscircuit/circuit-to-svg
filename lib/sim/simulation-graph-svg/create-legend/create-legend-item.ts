@@ -1,6 +1,6 @@
 import type { SvgObject } from "lib/svg-object"
 import {
-  type PreparedSimulationGraph,
+  type LegendEntry,
   formatNumber,
   svgElement,
   textNode,
@@ -9,7 +9,7 @@ import {
 export const LEGEND_LINE_HEIGHT = 16
 
 export function createLegendItem(
-  entry: PreparedSimulationGraph,
+  entry: LegendEntry,
   x: number,
   y: number,
   lines: string[],
