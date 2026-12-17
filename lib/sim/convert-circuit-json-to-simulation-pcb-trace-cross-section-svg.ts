@@ -28,7 +28,8 @@ export interface SimulationPcbTraceCrossSectionSvgOptions {
 }
 
 const DIAGRAM_WIDTH = 960
-const DIAGRAM_HEIGHT = 320
+/** Smallest canvas height; it grows when the property table needs more rows. */
+const MIN_DIAGRAM_HEIGHT = 320
 const DRAWING_LEFT = 32
 const DRAWING_WIDTH = 600
 /** Screen y of the board's lowest drawn height, leaving room for plane labels below. */
@@ -37,6 +38,8 @@ const TABLE_LEFT = 680
 const TABLE_RIGHT = 928
 const TABLE_FIRST_ROW_Y = 44
 const TABLE_ROW_HEIGHT = 24
+/** Space kept below the last table row's baseline. */
+const TABLE_BOTTOM_MARGIN = 24
 
 /** Draw one solved trace span to scale beside a table of its recorded geometry and per-metre line values. */
 export function convertCircuitJsonToSimulationPcbTraceCrossSectionSvg(
@@ -47,6 +50,13 @@ export function convertCircuitJsonToSimulationPcbTraceCrossSectionSvg(
     circuitJson,
     simulationPcbTraceCrossSectionId: options.simulationPcbTraceCrossSectionId,
   })
+  const rows = createCrossSectionPropertyRows({ crossSection })
+  const diagramHeight = Math.max(
+    MIN_DIAGRAM_HEIGHT,
+    TABLE_FIRST_ROW_Y +
+      (rows.length - 1) * TABLE_ROW_HEIGHT +
+      TABLE_BOTTOM_MARGIN,
+  )
   const children: SvgObject[] = [
     createSvgElement({
       tagName: "defs",
@@ -56,7 +66,7 @@ export function convertCircuitJsonToSimulationPcbTraceCrossSectionSvg(
       x: 0,
       y: 0,
       width: DIAGRAM_WIDTH,
-      height: DIAGRAM_HEIGHT,
+      height: diagramHeight,
       attributes: { fill: "#ffffff" },
     }),
     ...createCrossSectionDrawingSvgObjects({
@@ -67,13 +77,13 @@ export function convertCircuitJsonToSimulationPcbTraceCrossSectionSvg(
         bottom: DRAWING_BOTTOM,
       },
     }),
-    ...createPropertyTableSvgObjects({ crossSection }),
+    ...createPropertyTableSvgObjects({ rows }),
   ]
   const attributes: Record<string, string> = {
     xmlns: "http://www.w3.org/2000/svg",
     width: formatNumber(options.width ?? DIAGRAM_WIDTH),
-    height: formatNumber(options.height ?? DIAGRAM_HEIGHT),
-    viewBox: `0 0 ${DIAGRAM_WIDTH} ${DIAGRAM_HEIGHT}`,
+    height: formatNumber(options.height ?? diagramHeight),
+    viewBox: `0 0 ${DIAGRAM_WIDTH} ${diagramHeight}`,
     role: "img",
     "aria-label": "Physical cross-section of a solved trace span",
     "font-family": "Arial, Helvetica, sans-serif",
@@ -119,11 +129,10 @@ function findCrossSection({
 }
 
 function createPropertyTableSvgObjects({
-  crossSection,
+  rows,
 }: {
-  crossSection: SimulationPcbTraceCrossSection
+  rows: ReturnType<typeof createCrossSectionPropertyRows>
 }): SvgObject[] {
-  const rows = createCrossSectionPropertyRows({ crossSection })
   return rows.flatMap(([label, reading], index) => {
     const y = TABLE_FIRST_ROW_Y + index * TABLE_ROW_HEIGHT
     return [
