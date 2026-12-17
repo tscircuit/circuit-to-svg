@@ -7,14 +7,11 @@ import { wrapLegendText } from "./create-legend/wrap-legend-text"
 import { LEGEND_MIN_SPACING } from "./create-legend/get-legend-bounds"
 import {
   MARGIN,
-  type PreparedSimulationGraph,
+  type LegendEntry,
   svgElement,
 } from "./simulation-graph-svg-shared"
 
-export function createLegend(
-  graphs: PreparedSimulationGraph[],
-  width: number,
-): SvgObject {
+export function createLegend(graphs: LegendEntry[], width: number): SvgObject {
   let currentY = MARGIN.top
 
   const children = graphs.map((entry) => {

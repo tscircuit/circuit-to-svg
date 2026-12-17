@@ -50,6 +50,7 @@ Explore the API sections below to render PCB, assembly, system, pinout, simulati
 | [`convertCircuitJsonToSystemSvg`](#convertcircuitjsontosystemsvg) | Render resolved system block diagrams. |
 | [`convertCircuitJsonToPinoutSvg`](#convertcircuitjsontopinoutsvg) | Build annotated pinout diagrams for boards and modules. |
 | [`convertCircuitJsonToSimulationGraphSvg`](#convertcircuitjsontosimulationgraphsvg) | Plot simulation experiment results as SVG graphs. |
+| `convertCircuitJsonToSimulationEyeDiagramSvg` | Fold receiver waveforms of a `simulation_eye_diagram` into an eye diagram. |
 
 ## API
 
