@@ -1,8 +1,5 @@
 import { estimateTextWidth } from "lib/sch/estimate-text-width"
-import {
-  MARGIN,
-  type PreparedSimulationGraph,
-} from "../simulation-graph-svg-shared"
+import { MARGIN, type LegendEntry } from "../simulation-graph-svg-shared"
 import { LEGEND_LINE_HEIGHT } from "./create-legend-item"
 import { wrapLegendText } from "./wrap-legend-text"
 
@@ -16,7 +13,7 @@ export function getLegendBounds({
   width,
   height,
 }: {
-  graphs: PreparedSimulationGraph[]
+  graphs: LegendEntry[]
   width: number
   height: number
 }): { width: number; height: number } {

@@ -41,6 +41,9 @@ export interface PreparedSimulationGraph {
   usesScopeTraceDisplay: boolean
 }
 
+/** The parts of a graph that its legend entry draws. */
+export type LegendEntry = Pick<PreparedSimulationGraph, "label" | "color">
+
 export interface AxisInfo {
   domainMin: number
   domainMax: number
