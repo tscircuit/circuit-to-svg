@@ -64,6 +64,26 @@ export function getPcbTraceSegments(
 
     const startIsInsideCopperPour = isInsideCopperPour(start)
     const endIsInsideCopperPour = isInsideCopperPour(end)
+    const startPourId = startIsInsideCopperPour
+      ? getCopperPourId(start)
+      : undefined
+    const endPourId = endIsInsideCopperPour ? getCopperPourId(end) : undefined
+    const sameCopperPour =
+      startPourId === undefined ||
+      endPourId === undefined ||
+      startPourId === endPourId
+    const segmentIsInsideCopperPour =
+      startIsInsideCopperPour && endIsInsideCopperPour && sameCopperPour
+    const copperPourId =
+      startIsInsideCopperPour && endIsInsideCopperPour
+        ? sameCopperPour
+          ? (startPourId ?? endPourId)
+          : undefined
+        : startIsInsideCopperPour
+          ? startPourId
+          : endIsInsideCopperPour
+            ? endPourId
+            : undefined
     const startWidth = getTracePointWidth(start) ?? getTracePointWidth(end) ?? 0
     const endWidth = getTracePointWidth(end) ?? startWidth
 
@@ -74,14 +94,10 @@ export function getPcbTraceSegments(
       width: startWidth,
       startWidth,
       endWidth,
-      isInsideCopperPour: startIsInsideCopperPour && endIsInsideCopperPour,
+      isInsideCopperPour: segmentIsInsideCopperPour,
       startIsInsideCopperPour,
       endIsInsideCopperPour,
-      copperPourId: startIsInsideCopperPour
-        ? getCopperPourId(start)
-        : endIsInsideCopperPour
-          ? getCopperPourId(end)
-          : undefined,
+      copperPourId,
     })
   }
 
