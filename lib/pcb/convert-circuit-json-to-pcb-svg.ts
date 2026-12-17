@@ -52,6 +52,8 @@ import { createSvgObjectsFromPcbCourtyardPolygon } from "./svg-object-fns/create
 import { createSvgObjectsFromPcbCourtyardOutline } from "./svg-object-fns/create-svg-objects-from-pcb-courtyard-outline"
 import { createSvgObjectsFromPcbCourtyardCircle } from "./svg-object-fns/create-svg-objects-from-pcb-courtyard-circle"
 import { createSvgObjectsFromPcbTrace } from "./svg-object-fns/create-svg-objects-from-pcb-trace"
+import { createSvgObjectsFromHighlightedPcbTraces } from "./svg-object-fns/create-svg-objects-from-highlighted-pcb-traces"
+import { createSvgObjectsFromSimulationPcbTraceCrossSection } from "./svg-object-fns/create-svg-objects-from-simulation-pcb-trace-cross-section"
 import {
   getPhaseSkewStrokes,
   type PhaseSkewColors,
@@ -129,6 +131,10 @@ export interface PcbSvgOptions {
   showDifferentialPairPhaseSkew?: boolean
   /** Override the positive, negative, or zero phase-skew color. */
   phaseSkewColors?: PhaseSkewColors
+  /** Draw a halo under these pcb_traces so a signal-integrity channel stands out. */
+  highlightedPcbTraceIds?: readonly string[]
+  /** Draw this simulation_pcb_trace_cross_section's span over its trace, with a cut mark across its conductors at the middle of the span. */
+  highlightedSimulationPcbTraceCrossSectionId?: string
   matchBoardAspectRatio?: boolean
   backgroundColor?: string
   drawPaddingOutsideBoard?: boolean
@@ -415,6 +421,27 @@ export function convertCircuitJsonToPcbSvg(
         })
       : undefined
   if (phaseSkew) unsortedSvgObjects.push(...phaseSkew.strokes)
+
+  if (!xRayActive && options?.highlightedPcbTraceIds) {
+    unsortedSvgObjects.push(
+      ...createSvgObjectsFromHighlightedPcbTraces({
+        elements: circuitJson,
+        pcbTraceIds: options.highlightedPcbTraceIds,
+        ctx,
+      }),
+    )
+  }
+
+  if (!xRayActive && options?.highlightedSimulationPcbTraceCrossSectionId) {
+    unsortedSvgObjects.push(
+      ...createSvgObjectsFromSimulationPcbTraceCrossSection({
+        elements: circuitJson,
+        simulationPcbTraceCrossSectionId:
+          options.highlightedSimulationPcbTraceCrossSectionId,
+        ctx,
+      }),
+    )
+  }
 
   if (!xRayActive) {
     unsortedSvgObjects.push(
