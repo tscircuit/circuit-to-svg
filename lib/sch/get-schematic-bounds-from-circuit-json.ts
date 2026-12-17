@@ -167,7 +167,8 @@ export function getSchematicBoundsFromCircuitJson(
       } else {
         const width = text.length * fontSize
         const height = fontSize
-        updateBounds(item.position, { width, height }, item.rotation ?? 0)
+        const rotation = (-(item.rotation ?? 0) * Math.PI) / 180
+        updateBounds(item.position, { width, height }, rotation)
       }
     } else if (item.type === "schematic_voltage_probe") {
       updateBounds(item.position, { width: 0.2, height: 0.4 }, 0) // width and height of the probe (Arrow)
@@ -254,10 +255,11 @@ export function getSchematicBoundsFromCircuitJson(
         0,
       )
     } else if (item.type === "schematic_rect") {
+      const rotation = (-(item.rotation ?? 0) * Math.PI) / 180
       updateBounds(
         item.center,
         { width: item.width, height: item.height },
-        item.rotation,
+        rotation,
       )
     } else if (item.type === "schematic_arc") {
       updateBounds(
