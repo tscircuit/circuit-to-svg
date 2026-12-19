@@ -51,6 +51,12 @@ export function getPhaseSkewStrokes({
     elements,
   })
 
+  // Measurements can outlive the copper they describe after an edit.
+  const traceIds = new Set<string>()
+  for (const element of elements) {
+    if (element.type === "pcb_trace") traceIds.add(element.pcb_trace_id)
+  }
+
   for (const element of elements) {
     if (element.type !== PHASE_SKEW_TYPE) continue
     const fullScaleMm =
@@ -59,6 +65,7 @@ export function getPhaseSkewStrokes({
 
     for (const polarity of ["positive_trace", "negative_trace"] as const) {
       const trace = element[polarity]
+      if (!traceIds.has(trace.pcb_trace_id)) continue
       const segments = trace.segments.flatMap((segment) =>
         splitPhaseSkewSegmentAtFullScale({ segment, fullScaleMm }),
       )
