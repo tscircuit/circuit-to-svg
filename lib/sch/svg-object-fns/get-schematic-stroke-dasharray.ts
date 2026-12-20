@@ -15,7 +15,7 @@ export function getSchematicStrokeDasharray({
 }): string | undefined {
   if (!isDashed) return undefined
 
-  const scale = Math.abs(transform.a)
+  const scale = Math.hypot(transform.a, transform.b)
   const defaultDashLength = strokeWidth * scale * 3
   const transformedDashLength =
     dashLength !== undefined ? dashLength * scale : defaultDashLength

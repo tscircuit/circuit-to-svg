@@ -36,40 +36,39 @@ function getTraceDirectionAt(
 ): { x: number; y: number } {
   if (points.length < 2) return { x: 1, y: 0 }
 
-  if (index <= 0) {
-    return getDirection(points[0], points[1])
+  const current = points[index]
+  if (!current) return { x: 1, y: 0 }
+
+  let previousDirection: { x: number; y: number } | null = null
+  for (let i = index - 1; i >= 0; i--) {
+    const dir = normalize(current.x - points[i].x, current.y - points[i].y)
+    if (dir.x !== 0 || dir.y !== 0) {
+      previousDirection = dir
+      break
+    }
   }
 
-  if (index >= points.length - 1) {
-    return getDirection(points[points.length - 2], points[points.length - 1])
+  let nextDirection: { x: number; y: number } | null = null
+  for (let i = index + 1; i < points.length; i++) {
+    const dir = normalize(points[i].x - current.x, points[i].y - current.y)
+    if (dir.x !== 0 || dir.y !== 0) {
+      nextDirection = dir
+      break
+    }
   }
 
-  const previousDirection = getDirection(points[index - 1], points[index])
-  const nextDirection = getDirection(points[index], points[index + 1])
-  const averagedDirection = normalize(
-    previousDirection.x + nextDirection.x,
-    previousDirection.y + nextDirection.y,
-  )
-
-  if (averagedDirection.x !== 0 || averagedDirection.y !== 0) {
-    return averagedDirection
-  }
-  if (previousDirection.x !== 0 || previousDirection.y !== 0) {
+  if (previousDirection && nextDirection) {
+    const averagedDirection = normalize(
+      previousDirection.x + nextDirection.x,
+      previousDirection.y + nextDirection.y,
+    )
+    if (averagedDirection.x !== 0 || averagedDirection.y !== 0) {
+      return averagedDirection
+    }
     return previousDirection
   }
-  if (nextDirection.x !== 0 || nextDirection.y !== 0) {
-    return nextDirection
-  }
-  return { x: 1, y: 0 }
-}
 
-function getDirection(
-  start: InterpolatedTracePoint | undefined,
-  end: InterpolatedTracePoint | undefined,
-): { x: number; y: number } {
-  if (!start || !end) return { x: 1, y: 0 }
-  const direction = normalize(end.x - start.x, end.y - start.y)
-  return direction.x === 0 && direction.y === 0 ? { x: 1, y: 0 } : direction
+  return previousDirection ?? nextDirection ?? { x: 1, y: 0 }
 }
 
 function normalize(x: number, y: number): { x: number; y: number } {

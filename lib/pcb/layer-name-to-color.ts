@@ -12,7 +12,10 @@ export function layerNameToColor(
   layerName: string,
   colorMap: PcbColorMap = DEFAULT_PCB_COLOR_MAP,
 ) {
-  return colorMap.copper[layerName as keyof typeof colorMap.copper] ?? "white"
+  if (Object.hasOwn(colorMap.copper, layerName)) {
+    return colorMap.copper[layerName as keyof typeof colorMap.copper] ?? "white"
+  }
+  return "white"
 }
 
 export const SOLDER_PASTE_LAYER_NAME_TO_COLOR = {
@@ -21,9 +24,10 @@ export const SOLDER_PASTE_LAYER_NAME_TO_COLOR = {
 }
 
 export function solderPasteLayerNameToColor(layerName: string) {
-  return (
-    SOLDER_PASTE_LAYER_NAME_TO_COLOR[
+  if (Object.hasOwn(SOLDER_PASTE_LAYER_NAME_TO_COLOR, layerName)) {
+    return SOLDER_PASTE_LAYER_NAME_TO_COLOR[
       layerName as keyof typeof SOLDER_PASTE_LAYER_NAME_TO_COLOR
-    ] ?? "rgb(105, 105, 105)"
-  )
+    ]
+  }
+  return "rgb(105, 105, 105)"
 }
