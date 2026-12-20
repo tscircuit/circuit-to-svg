@@ -1,8 +1,8 @@
 import type { SchematicNetLabel } from "circuit-json"
-import { getUnitVectorFromOutsideToEdge } from "lib/utils/get-unit-vector-from-outside-to-edge"
 import { getSchMmFontSize } from "lib/utils/get-sch-font-size"
-import { type Matrix } from "transformation-matrix"
-import { type TextPrimitive } from "schematic-symbols"
+import { getUnitVectorFromOutsideToEdge } from "lib/utils/get-unit-vector-from-outside-to-edge"
+import type { TextPrimitive } from "schematic-symbols"
+import type { Matrix } from "transformation-matrix"
 
 export const ARROW_POINT_WIDTH_FSR = 0.3
 export const END_PADDING_FSR = 0.3
@@ -49,17 +49,17 @@ export const ninePointAnchorToDominantBaseline: Record<
 }
 
 export function getPathRotation(anchorSide: string): number {
-  const rotationMap = {
+  const rotationMap: Record<string, number> = {
     left: 180,
     top: 90,
     bottom: -90,
     right: 0,
   }
-  return rotationMap[anchorSide as keyof typeof rotationMap] ?? 0
+  return Object.hasOwn(rotationMap, anchorSide) ? rotationMap[anchorSide]! : 0
 }
 
 export function getTextOffsets(pathRotation: number, transform: Matrix) {
-  const scale = Math.abs(transform.a)
+  const scale = Math.hypot(transform.a, transform.b)
   const baseOffset = scale * 0.1
 
   const rotationOffsetMap: Record<string, { x: number; y: number }> = {
@@ -69,7 +69,10 @@ export function getTextOffsets(pathRotation: number, transform: Matrix) {
     "180": { x: -baseOffset * 0.85, y: -baseOffset * 0.2 }, // Right
   }
 
-  return rotationOffsetMap[pathRotation.toString()] || { x: 0, y: 0 }
+  const key = pathRotation.toString()
+  return Object.hasOwn(rotationOffsetMap, key)
+    ? rotationOffsetMap[key]!
+    : { x: 0, y: 0 }
 }
 
 export function calculateAnchorPosition(

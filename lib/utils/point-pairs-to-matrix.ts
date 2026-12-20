@@ -9,10 +9,15 @@ export function pointPairsToMatrix(
   b2: Point,
 ): Matrix {
   // Calculate scaling factors using the distances between points
-  const originalDistance = Math.sqrt((b1.x - a1.x) ** 2 + (b1.y - a1.y) ** 2)
-  const transformedDistance = Math.sqrt((b2.x - a2.x) ** 2 + (b2.y - a2.y) ** 2)
+  const originalDistance = Math.hypot(b1.x - a1.x, b1.y - a1.y)
+  const transformedDistance = Math.hypot(b2.x - a2.x, b2.y - a2.y)
 
-  const a = transformedDistance / originalDistance
+  const a =
+    Number.isFinite(originalDistance) &&
+    originalDistance > 0 &&
+    Number.isFinite(transformedDistance)
+      ? transformedDistance / originalDistance
+      : 1
 
   // Scaling also moves the anchor. Translate its scaled position to A', so
   // symbols with non-native pin spacing remain attached to both traces.

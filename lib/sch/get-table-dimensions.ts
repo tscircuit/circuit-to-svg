@@ -17,10 +17,17 @@ export const getTableDimensions = (
     schematicTable.row_heights.length > 0
   ) {
     const unitToMm = (v: number | string) => {
-      if (typeof v === "number") return v
-      if (v.endsWith("mm")) return parseFloat(v)
-      if (v.endsWith("in")) return parseFloat(v) * 25.4
-      return parseFloat(v)
+      if (typeof v === "number") return Number.isFinite(v) ? v : 0
+      const normalized = v.trim().toLowerCase()
+      const parsed = Number.parseFloat(normalized)
+      if (!Number.isFinite(parsed)) return 0
+      if (normalized.endsWith("mm")) return parsed
+      if (normalized.endsWith("cm")) return parsed * 10
+      if (normalized.endsWith("mil")) return parsed * 0.0254
+      if (normalized.endsWith("inch") || normalized.endsWith("in")) {
+        return parsed * 25.4
+      }
+      return parsed
     }
     return {
       column_widths: schematicTable.column_widths.map(unitToMm),

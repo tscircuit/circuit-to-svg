@@ -15,7 +15,9 @@ export function wrapLegendText(label: string): string[] {
     const testLine = `${currentLine}_${part}`
 
     if (testLine.length > MAX_LEGEND_LINE_LENGTH) {
-      lines.push(currentLine)
+      if (currentLine.length > 0) {
+        lines.push(currentLine)
+      }
       currentLine = part
     } else {
       currentLine = testLine
@@ -26,5 +28,5 @@ export function wrapLegendText(label: string): string[] {
     lines.push(currentLine)
   }
 
-  return lines
+  return lines.length > 0 ? lines : [label]
 }
