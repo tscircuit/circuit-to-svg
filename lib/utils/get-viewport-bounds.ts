@@ -141,10 +141,10 @@ function rectBounds(
   if (!center || width === undefined || height === undefined) return
   const cx = distance.parse(center.x)
   const cy = distance.parse(center.y)
-  if (cx === undefined || cy === undefined) return
+  if (!Number.isFinite(cx) || !Number.isFinite(cy)) return
   const numericWidth = distance.parse(width)
   const numericHeight = distance.parse(height)
-  if (numericWidth === undefined || numericHeight === undefined) return
+  if (!Number.isFinite(numericWidth) || !Number.isFinite(numericHeight)) return
   const halfW = numericWidth / 2
   const halfH = numericHeight / 2
   return {

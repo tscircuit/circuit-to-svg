@@ -17,7 +17,7 @@ export function ringToPathD(
     const start = transformedVertices[i]!
     const end = transformedVertices[(i + 1) % transformedVertices.length]!
 
-    if (start.bulge) {
+    if (start.bulge && Number.isFinite(start.bulge)) {
       if (Math.hypot(end.x - start.x, end.y - start.y) < 1e-9) continue
 
       const bulge = start.bulge

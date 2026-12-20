@@ -42,13 +42,14 @@ export function formatTickLabel(value: number, axis: AxisInfo): string {
 
   const { ticks } = axis
   if (ticks.length <= 1) return formatNumber(value)
-  const span = ticks[ticks.length - 1]! - ticks[0]!
+  const span = Math.abs(ticks[ticks.length - 1]! - ticks[0]!)
   if (!Number.isFinite(span) || span === 0) return formatNumber(value)
 
   const precision = getTickLabelPrecisionForSpan(span)
   const factor = 10 ** precision
   const rounded = Math.round(value * factor) / factor
-  const fixed = rounded.toFixed(precision)
+  const normalized = rounded === 0 ? 0 : rounded
+  const fixed = normalized.toFixed(precision)
   return fixed
     .replace(/\.0+$/, "")
     .replace(/(\.\d*?)0+$/, "$1")

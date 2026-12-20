@@ -13,16 +13,24 @@ type TextFields<T> = T extends DatasheetBlockTextRun
 export type DatasheetInline = TextFields<DatasheetBlockTextRun>
 
 export function assetHref(src: string) {
+  const trimmed = src.trim()
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+    throw new Error("Unsupported datasheet image URL")
+  }
   if (
-    /^(?:https?:|data:image\/(?:png|jpeg|webp|gif|svg\+xml)[;,])/i.test(src) ||
-    !/^[a-z][\w+.-]*:/i.test(src)
+    /^(?:https?:|data:image\/(?:png|jpeg|webp|gif|svg\+xml)[;,])/i.test(
+      trimmed,
+    ) ||
+    !/^[a-z][\w+.-]*:/i.test(trimmed)
   )
-    return escape(src)
+    return escape(trimmed)
   throw new Error("Unsupported datasheet image URL")
 }
 
 export function webHref(url: string) {
-  return escape(/^https?:\/\//i.test(url) ? url : "#")
+  const trimmed = url.trim()
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return "#"
+  return escape(/^https?:\/\//i.test(trimmed) ? trimmed : "#")
 }
 
 export function anchor(id: string) {

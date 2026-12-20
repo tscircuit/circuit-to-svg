@@ -27,7 +27,16 @@ export function drawTable(
   t: DatasheetTable,
   number?: string,
 ) {
-  const weights = t.widths ?? t.columns.map(() => 1)
+  if (t.columns.length === 0) return
+  const rawWeights = t.widths ?? t.columns.map(() => 1)
+  const rawTotal = rawWeights.reduce((a, b) => a + b, 0)
+  const weights =
+    rawWeights.length > 0 &&
+    Number.isFinite(rawTotal) &&
+    rawTotal > 0 &&
+    rawWeights.every((w) => Number.isFinite(w) && w >= 0)
+      ? rawWeights
+      : t.columns.map(() => 1)
   const total = weights.reduce((a, b) => a + b, 0)
   const widths = weights.map((w) => (w * flow.width) / total)
   const size = 8.5
