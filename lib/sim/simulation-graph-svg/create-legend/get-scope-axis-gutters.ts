@@ -9,6 +9,10 @@ export function getScopeAxisGutters(graphCount: number): {
   left: number
   right: number
 } {
+  if (!Number.isFinite(graphCount) || graphCount <= 0) {
+    return { left: 0, right: 0 }
+  }
+
   const leftAxisCount = Math.ceil(graphCount / 2)
   const rightAxisCount = Math.floor(graphCount / 2)
 

@@ -9,8 +9,9 @@ export function createGraphPoints(
   graph: SimulationTransientGraph,
   scopeTraceDisplay?: SimulationScopeTraceDisplay,
 ): Array<{ timeMs: number; rawValue: number; displayValue: number }> {
-  const timestamps = getTimestamps(graph)
-  const levels = getGraphLevels(graph)
+  const rawLevels = getGraphLevels(graph)
+  const levels = Array.isArray(rawLevels) ? rawLevels : []
+  const timestamps = getTimestamps(graph, levels)
   const length = Math.min(timestamps.length, levels.length)
   const points: Array<{
     timeMs: number
@@ -25,10 +26,13 @@ export function createGraphPoints(
 
     if (!Number.isFinite(timeMs) || !Number.isFinite(rawValue)) continue
 
+    const displayValue = transformDisplayValue(rawValue)
+    if (!Number.isFinite(displayValue)) continue
+
     points.push({
       timeMs,
       rawValue,
-      displayValue: transformDisplayValue(rawValue),
+      displayValue,
     })
   }
 
@@ -42,15 +46,25 @@ function createDisplayValueTransform(
     return (rawValue) => rawValue
   }
 
-  const center = scopeTraceDisplay.center ?? 0
-  const offsetDivs = scopeTraceDisplay.offsetDivs ?? 0
+  const center =
+    typeof scopeTraceDisplay.center === "number" &&
+    Number.isFinite(scopeTraceDisplay.center)
+      ? scopeTraceDisplay.center
+      : 0
+  const offsetDivs =
+    typeof scopeTraceDisplay.offsetDivs === "number" &&
+    Number.isFinite(scopeTraceDisplay.offsetDivs)
+      ? scopeTraceDisplay.offsetDivs
+      : 0
   const valuePerDiv = scopeTraceDisplay.valuePerDiv
 
   return (rawValue) => offsetDivs + (rawValue - center) / valuePerDiv
 }
 
-function getTimestamps(graph: SimulationTransientGraph): number[] {
-  const levels = getGraphLevels(graph)
+function getTimestamps(
+  graph: SimulationTransientGraph,
+  levels: number[],
+): number[] {
   if (
     Array.isArray(graph.timestamps_ms) &&
     graph.timestamps_ms.length === levels.length

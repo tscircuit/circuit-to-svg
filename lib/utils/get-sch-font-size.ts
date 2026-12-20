@@ -27,5 +27,7 @@ export const getSchScreenFontSize = (
   textType: SchTextType,
   fontSize?: number,
 ) => {
-  return Math.abs(transform.a) * getSchMmFontSize(textType, fontSize)
+  return (
+    Math.hypot(transform.a, transform.b) * getSchMmFontSize(textType, fontSize)
+  )
 }

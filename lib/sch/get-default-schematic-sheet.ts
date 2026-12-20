@@ -6,9 +6,15 @@ export function getDefaultSchematicSheet(
   return schematicSheets.reduce<SchematicSheet | undefined>(
     (bestSheet, sheet) => {
       if (!bestSheet) return sheet
-      if (sheet.sheet_index === undefined) return bestSheet
-      if (bestSheet.sheet_index === undefined) return sheet
-      return sheet.sheet_index < bestSheet.sheet_index ? sheet : bestSheet
+      const sheetIndex = sheet.sheet_index
+      const bestSheetIndex = bestSheet.sheet_index
+      if (sheetIndex === undefined || !Number.isFinite(sheetIndex)) {
+        return bestSheet
+      }
+      if (bestSheetIndex === undefined || !Number.isFinite(bestSheetIndex)) {
+        return sheet
+      }
+      return sheetIndex < bestSheetIndex ? sheet : bestSheet
     },
     undefined,
   )
