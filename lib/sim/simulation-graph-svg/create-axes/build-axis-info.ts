@@ -20,8 +20,17 @@ export function buildAxisInfo(
   let min = Infinity
   let max = -Infinity
   for (const value of values) {
+    if (!Number.isFinite(value)) continue
     min = Math.min(min, value)
     max = Math.max(max, value)
+  }
+
+  if (!Number.isFinite(min) || !Number.isFinite(max)) {
+    return {
+      domainMin: 0,
+      domainMax: 1,
+      ticks: [0, 1],
+    }
   }
 
   if (min === max) {

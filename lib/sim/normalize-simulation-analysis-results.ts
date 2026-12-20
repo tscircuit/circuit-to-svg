@@ -36,13 +36,14 @@ const getResultName = ({
 }
 
 const getTransientGraphCoordinates = (horizontalCoordinates: number[]) => {
-  const firstCoordinate = horizontalCoordinates[0] ?? 0
-  const secondCoordinate = horizontalCoordinates[1]
+  const finiteCoordinates = horizontalCoordinates.filter(Number.isFinite)
+  const firstCoordinate = finiteCoordinates[0] ?? 0
+  const secondCoordinate = finiteCoordinates[1]
 
   return {
     timestamps_ms: horizontalCoordinates,
     start_time_ms: firstCoordinate,
-    end_time_ms: horizontalCoordinates.at(-1) ?? 0,
+    end_time_ms: finiteCoordinates.at(-1) ?? 0,
     time_per_step:
       secondCoordinate === undefined
         ? 1

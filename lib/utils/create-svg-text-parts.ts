@@ -26,7 +26,7 @@ export const createSvgTextPartLines = (
   const lines: SvgObject[][] = [[]]
 
   for (const part of parts) {
-    part.text.split("\n").forEach((text, index) => {
+    part.text.split(/\r?\n/).forEach((text, index) => {
       if (index > 0) lines.push([])
       if (text) lines.at(-1)!.push(createSvgTextPart({ ...part, text }))
     })
