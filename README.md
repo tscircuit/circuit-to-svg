@@ -432,3 +432,5 @@ const pages = convertCircuitJsonToDatasheetSvgs(circuitJson, {
 ```
 
 For a single page use `convertCircuitJsonToDatasheetSvg(circuitJson, { pageIndex: 0 })`. Native schematic figures use the schematic renderer. Author-supplied image and logo paths resolve relative to the exported SVG.
+
+For printing or PDF export, open the SVG in a browser that supports text in embedded SVG images. [resvg can omit those labels](https://github.com/linebender/resvg/issues/740) on plots, pinouts and schematics.

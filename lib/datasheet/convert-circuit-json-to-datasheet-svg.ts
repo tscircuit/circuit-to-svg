@@ -265,7 +265,11 @@ export function convertCircuitJsonToDatasheetSvgs(
         throw new Error(`Unexpected child block: ${c.type}`)
     }
     const drewHere = pages.pages[beforePage]!.drawings.length > previousCount
-    const actualPage = drewHere ? beforePage : flow.page
+    // A block can move to the next page and then span several more pages.
+    // flow.page is where it ended, but a reference should open its first page.
+    const actualPage = drewHere
+      ? beforePage
+      : Math.min(beforePage + 1, flow.page)
     const actualY =
       c.type === "datasheet_block_region" ? c.min_y : drewHere ? beforeY : top
     pages.targets.set(id, actualPage)

@@ -18,6 +18,7 @@ const paperSizes: Record<Paper, [number, number]> = {
 }
 export const margin = 40
 export const top = 62
+const lineSpacing = 1.38
 export interface Flow {
   page: number
   x: number
@@ -79,11 +80,14 @@ export class Pages {
       `<g id="${anchor(id)}" transform="translate(${flow.x} ${flow.y})"/>`,
     )
   }
+  linesHeight(flow: Flow, runs: DatasheetInline[], size = 10, gap = 5) {
+    return wrapRuns(runs, flow.width, size).length * size * lineSpacing + gap
+  }
   lines(flow: Flow, runs: DatasheetInline[], size = 10, gap = 5) {
     for (const line of wrapRuns(runs, flow.width, size)) {
-      this.reserve(flow, size * 1.38)
+      this.reserve(flow, size * lineSpacing)
       this.put(flow, textLine(line, flow.x, flow.y + size, size, this.hrefFor))
-      flow.y += size * 1.38
+      flow.y += size * lineSpacing
     }
     flow.y += gap
   }

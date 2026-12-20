@@ -27,16 +27,6 @@ export function drawTable(
   t: DatasheetTable,
   number?: string,
 ) {
-  if (t.caption)
-    pages.lines(
-      flow,
-      plain(
-        [number && `Table ${number}.`, t.caption].filter(Boolean).join(" "),
-        "strong",
-      ),
-      10,
-    )
-  if (t.test_conditions) pages.lines(flow, plain(t.test_conditions), 8)
   const weights = t.widths ?? t.columns.map(() => 1)
   const total = weights.reduce((a, b) => a + b, 0)
   const widths = weights.map((w) => (w * flow.width) / total)
@@ -105,17 +95,35 @@ export function drawTable(
   headers.push(measure(t.columns, [], true))
   const headHeight = headers.reduce((sum, row) => sum + row.height, 0)
   const groups = new Map(t.row_groups?.map((g) => [g.start, g.title]))
-  let repeat = true
   for (const [index, values] of t.rows.entries()) {
     const row = measure(values, [])
     const groupName = groups.get(index)
     const group = groupName && measure([groupName], [widths.length], true)
     const height = row.height + (group ? group.height : 0)
     const before = flow.page
-    pages.reserve(flow, height + (repeat ? headHeight : 0))
-    if (flow.page !== before) repeat = true
+    if (index === 0) {
+      const caption =
+        t.caption &&
+        plain(
+          [number && `Table ${number}.`, t.caption].filter(Boolean).join(" "),
+          "strong",
+        )
+      const conditions = t.test_conditions && plain(t.test_conditions)
+      pages.reserve(
+        flow,
+        (caption ? pages.linesHeight(flow, caption) : 0) +
+          (conditions ? pages.linesHeight(flow, conditions, 8) : 0) +
+          headHeight +
+          height,
+      )
+      if (caption) pages.lines(flow, caption)
+      if (conditions) pages.lines(flow, conditions, 8)
+    } else {
+      pages.reserve(flow, height)
+      if (flow.page !== before) pages.reserve(flow, headHeight + height)
+    }
+    const repeat = index === 0 || flow.page !== before
     if (repeat) {
-      pages.reserve(flow, headHeight + height)
       for (const h of headers) draw(h, "#e9edf0")
     }
     if (group) draw(group, "#f4f5f6")
@@ -130,7 +138,6 @@ export function drawTable(
           values[i] === t.rows[index - 1]?.[i],
       ),
     )
-    repeat = false
   }
   pages.put(
     flow,

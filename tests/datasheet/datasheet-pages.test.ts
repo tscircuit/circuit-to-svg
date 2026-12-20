@@ -66,6 +66,55 @@ test("flow repeats column headings on long tables", () => {
   expect(pages.every((p) => p.includes("Index"))).toBe(true)
   expect(pages.at(-1)).toContain("139")
 })
+test("links target the first page of a table that moves and then splits", () => {
+  const datasheet_document_id = doc.datasheet_document_id
+  for (const caption of [undefined, "Measurement results"]) {
+    const pages = convertCircuitJsonToDatasheetSvgs(
+      [
+        doc,
+        {
+          type: "datasheet_block_region",
+          datasheet_document_id,
+          datasheet_block_region_id: "footer",
+          order: 0,
+          min_y: 708,
+          height: 24,
+        },
+        {
+          type: "datasheet_block_paragraph",
+          datasheet_document_id,
+          datasheet_block_paragraph_id: "intro",
+          parent_datasheet_block_id: "footer",
+          order: 0,
+          tone: "body",
+        },
+        {
+          type: "datasheet_block_text_run",
+          datasheet_document_id,
+          datasheet_block_text_run_id: "see-table",
+          parent_datasheet_block_id: "intro",
+          order: 0,
+          format: "ref",
+          text: "Measurements",
+          target_datasheet_block_id: "table",
+        },
+        { ...table, order: 1, caption },
+        ...Array.from({ length: 48 }, (_, i) => tableRow(i)),
+      ],
+      { pageHref: (index) => `page-${index + 1}.svg` },
+    )
+    expect(pages).toHaveLength(3)
+    const target = pages[0]!.match(/href="page-2\.svg#([^"]+)"/)?.[1]
+    expect(target).toBeDefined()
+    expect(pages[1]!).toContain(`id="${target}"`)
+    expect(pages[1]!).toContain("Test point 0")
+    expect(pages[2]!).toContain("Test point 47")
+    if (caption) {
+      expect(pages[1]!).toContain("Measurement")
+      expect(pages[1]!).toMatchSvgSnapshot(import.meta.path, "table-start")
+    }
+  }
+})
 test("reports dangling, wrongly parented, unordered, and malformed table rows", () => {
   const row = tableRow(0)
   expect(() => convertCircuitJsonToDatasheetSvg([doc, row])).toThrow(
