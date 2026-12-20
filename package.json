@@ -11,6 +11,7 @@
   },
   "description": "Convert Circuit JSON to SVG",
   "main": "dist/index.js",
+  "sideEffects": false,
   "files": [
     "dist"
   ],
