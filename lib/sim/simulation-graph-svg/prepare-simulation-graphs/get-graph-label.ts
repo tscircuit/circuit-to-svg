@@ -7,6 +7,11 @@ import {
 } from "../simulation-graph-svg-shared"
 import { getStringProperty } from "./get-string-property"
 
+const trimNonEmpty = (value?: string): string | undefined => {
+  const trimmed = value?.trim()
+  return trimmed && trimmed.length > 0 ? trimmed : undefined
+}
+
 export function getGraphLabel(
   graph: SimulationTransientGraph,
   probe: SimulationProbe | undefined,
@@ -14,23 +19,28 @@ export function getGraphLabel(
   sourceComponentIdToProbeName: Map<string, string>,
 ): string {
   const prefix = isCurrentGraph(graph) ? "I" : "V"
-  if (scopeTraceDisplay?.displayName) return scopeTraceDisplay.displayName
-  if (graph.simulation_parameter_sweep_coordinate && graph.name) {
-    return graph.name
+  const displayName = trimNonEmpty(scopeTraceDisplay?.displayName)
+  if (displayName) return displayName
+  const graphName = trimNonEmpty(graph.name)
+  if (graph.simulation_parameter_sweep_coordinate && graphName) {
+    return graphName
   }
-  if (probe?.name) return `${prefix}(${probe.name})`
+  const probeNameFromProbe = trimNonEmpty(probe?.name)
+  if (probeNameFromProbe) return `${prefix}(${probeNameFromProbe})`
 
-  const sourceProbeName = getStringProperty(graph, "source_probe_name")
+  const sourceProbeName = trimNonEmpty(
+    getStringProperty(graph, "source_probe_name"),
+  )
   if (sourceProbeName) return `${prefix}(${sourceProbeName})`
 
   if (graph.source_component_id) {
-    const probeName = sourceComponentIdToProbeName.get(
-      graph.source_component_id,
+    const probeName = trimNonEmpty(
+      sourceComponentIdToProbeName.get(graph.source_component_id),
     )
     if (probeName) return `${prefix}(${probeName})`
   }
 
-  if (graph.name) return graph.name
+  if (graphName) return graphName
   if (graph.source_component_id) return `Probe ${graph.source_component_id}`
   return getGraphId(graph)
 }

@@ -3,11 +3,24 @@ import type { AnyCircuitElement } from "circuit-json"
 export function getSoftwareUsedString(
   circuitJson: AnyCircuitElement[],
 ): string | undefined {
-  const metadata = circuitJson.find(
-    (e) =>
-      (e as any).type === "project_software_metadata" ||
-      (e as any).type === "source_project_metadata",
-  ) as { software_used_string?: string } | undefined
+  for (const element of circuitJson) {
+    const metadata = element as {
+      type?: unknown
+      software_used_string?: unknown
+    }
+    if (
+      metadata.type !== "project_software_metadata" &&
+      metadata.type !== "source_project_metadata"
+    ) {
+      continue
+    }
+    if (
+      typeof metadata.software_used_string === "string" &&
+      metadata.software_used_string.trim().length > 0
+    ) {
+      return metadata.software_used_string.trim()
+    }
+  }
 
-  return metadata?.software_used_string
+  return undefined
 }

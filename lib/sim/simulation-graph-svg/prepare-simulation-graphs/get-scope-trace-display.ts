@@ -5,6 +5,11 @@ import {
   isCurrentGraph,
 } from "../simulation-graph-svg-shared"
 
+const trimNonEmpty = (value?: string): string | undefined => {
+  const trimmed = value?.trim()
+  return trimmed && trimmed.length > 0 ? trimmed : undefined
+}
+
 export function getScopeTraceDisplay(
   graph: SimulationTransientGraph,
   trace: SimulationOscilloscopeTrace | undefined,
@@ -12,8 +17,8 @@ export function getScopeTraceDisplay(
   if (!trace) return undefined
 
   return {
-    displayName: trace.display_name,
-    color: trace.color,
+    displayName: trimNonEmpty(trace.display_name),
+    color: trimNonEmpty(trace.color),
     center: trace.display_center_value,
     offsetDivs: trace.display_center_offset_divs,
     valuePerDiv: isCurrentGraph(graph)
