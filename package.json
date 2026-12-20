@@ -4,7 +4,7 @@
   "engines": {
     "node": "24.x"
   },
-  "version": "0.0.476",
+  "version": "0.0.480",
   "repository": {
     "type": "git",
     "url": "https://github.com/tscircuit/circuit-to-svg.git"
@@ -38,7 +38,7 @@
     "@vitejs/plugin-react": "5.0.0",
     "biome": "^0.3.3",
     "bun-match-svg": "^0.0.12",
-    "circuit-json": "https://pkg.pr.new/circuit-json@3d6b1cb",
+    "circuit-json": "https://pkg.pr.new/circuit-json@159e90c",
     "circuit-json-to-connectivity-map": "^0.0.23",
     "esbuild": "^0.20.2",
     "format-si-unit": "^0.0.12",
@@ -54,7 +54,7 @@
     "vite-tsconfig-paths": "^5.0.1"
   },
   "overrides": {
-    "circuit-json": "https://pkg.pr.new/circuit-json@3d6b1cb"
+    "circuit-json": "$circuit-json"
   },
   "peerDependencies": {
     "@tscircuit/alphabet": "*",
