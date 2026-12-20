@@ -41,7 +41,9 @@ function getTraceDirectionAt(
 
   let previousDirection: { x: number; y: number } | null = null
   for (let i = index - 1; i >= 0; i--) {
-    const dir = normalize(current.x - points[i].x, current.y - points[i].y)
+    const prev = points[i]
+    if (!prev) continue
+    const dir = normalize(current.x - prev.x, current.y - prev.y)
     if (dir.x !== 0 || dir.y !== 0) {
       previousDirection = dir
       break
@@ -50,7 +52,9 @@ function getTraceDirectionAt(
 
   let nextDirection: { x: number; y: number } | null = null
   for (let i = index + 1; i < points.length; i++) {
-    const dir = normalize(points[i].x - current.x, points[i].y - current.y)
+    const next = points[i]
+    if (!next) continue
+    const dir = normalize(next.x - current.x, next.y - current.y)
     if (dir.x !== 0 || dir.y !== 0) {
       nextDirection = dir
       break
