@@ -35,10 +35,37 @@ export function createSoldermaskOpeningLayers({
     if (openings.length === 0) continue
     const shapes = openings.map((opening) => createOpeningShape(opening, ctx))
     const clipId = `pcb-soldermask-openings-${layer}`
-    const copperContext = { ...ctx, layer, showSolderMask: false }
-    const copper = circuitJson.flatMap((element) =>
-      COPPER_TYPES.has(element.type) ? create(element, copperContext) : [],
-    )
+    const copperContext: PcbContext = {
+      ...ctx,
+      layer,
+      showSolderMask: false,
+      showPinNumbers: false,
+      // Vias and plated holes read colorMap.copper.top when showSolderMask is false.
+      colorMap: {
+        ...ctx.colorMap,
+        copper: {
+          ...ctx.colorMap.copper,
+          top: ctx.colorMap.copper[layer] ?? ctx.colorMap.copper.top,
+        },
+      },
+    }
+    const copper = circuitJson.flatMap((element) => {
+      if (!isCopperElementOnFace(element, layer)) return []
+      if (element.type === "pcb_trace") {
+        return getFaceTraceElements(element, layer).flatMap((tracePart) =>
+          create(tracePart, copperContext).map((obj) =>
+            normalizeViaCopperLayer(obj, layer),
+          ),
+        )
+      }
+      const faceElement =
+        element.type === "pcb_plated_hole" && Array.isArray(element.layers)
+          ? { ...element, layers: [layer] }
+          : element
+      return create(faceElement, copperContext).map((obj) =>
+        normalizeViaCopperLayer(obj, layer),
+      )
+    })
 
     objects.push({
       name: "g",
@@ -88,6 +115,83 @@ export function createSoldermaskOpeningLayers({
     })
   }
   return objects
+}
+
+function isCopperElementOnFace(
+  element: AnyCircuitElement,
+  layer: "top" | "bottom",
+): boolean {
+  if (!COPPER_TYPES.has(element.type)) return false
+  if (element.type === "pcb_via") {
+    return Array.isArray(element.layers) && element.layers.includes(layer)
+  }
+  if (element.type === "pcb_plated_hole") {
+    if (Array.isArray(element.layers)) {
+      return element.layers.includes(layer)
+    }
+    if ("layer" in element && typeof element.layer === "string") {
+      return element.layer === layer
+    }
+  }
+  return true
+}
+
+function getFaceTraceElements(
+  trace: Extract<AnyCircuitElement, { type: "pcb_trace" }>,
+  layer: "top" | "bottom",
+): AnyCircuitElement[] {
+  if (!Array.isArray(trace.route)) return [trace]
+  const hasOffFaceVia = trace.route.some(
+    (pt) =>
+      pt &&
+      pt.route_type === "via" &&
+      pt.from_layer !== layer &&
+      pt.to_layer !== layer,
+  )
+  if (!hasOffFaceVia) return [trace]
+  const segments: (typeof trace.route)[] = []
+  let current: typeof trace.route = []
+  for (const pt of trace.route) {
+    if (
+      pt &&
+      pt.route_type === "via" &&
+      pt.from_layer !== layer &&
+      pt.to_layer !== layer
+    ) {
+      if (current.length > 0) {
+        segments.push(current)
+        current = []
+      }
+      continue
+    }
+    current.push(pt)
+  }
+  if (current.length > 0) segments.push(current)
+  return segments.map((route) => ({ ...trace, route }))
+}
+
+function normalizeViaCopperLayer(
+  svgObj: SvgObject,
+  layer: "top" | "bottom",
+): SvgObject {
+  if (
+    svgObj.attributes?.["data-type"] === "pcb_via" &&
+    svgObj.attributes?.class === "pcb-hole-outer"
+  ) {
+    return {
+      ...svgObj,
+      attributes: { ...svgObj.attributes, "data-pcb-layer": layer },
+    }
+  }
+  if (svgObj.children?.length) {
+    return {
+      ...svgObj,
+      children: svgObj.children.map((child) =>
+        normalizeViaCopperLayer(child, layer),
+      ),
+    }
+  }
+  return svgObj
 }
 
 function createOpeningShape(
