@@ -1,7 +1,6 @@
 import { stringifySvg } from "lib/utils/stringify-svg"
-import type { Point, AnyCircuitElement } from "circuit-json"
-import { type INode as SvgObject } from "svgson"
-import { su } from "@tscircuit/circuit-json-util"
+import type { Point, AnyCircuitElement, PcbPort } from "circuit-json"
+import type { INode as SvgObject } from "svgson"
 import {
   type Matrix,
   applyToPoint,
@@ -17,6 +16,11 @@ import { createSvgObjectsFromAssemblySmtPad } from "./svg-object-fns/create-svg-
 import { getSoftwareUsedString } from "../utils/get-software-used-string"
 import { CIRCUIT_TO_SVG_VERSION } from "../package-version"
 import { createErrorTextOverlay } from "../utils/create-error-text-overlay"
+
+type SourceComponentElement = Extract<
+  AnyCircuitElement,
+  { type: "source_component" }
+>
 
 const OBJECT_ORDER: AnyCircuitElement["type"][] = [
   "pcb_component",
@@ -46,8 +50,21 @@ export function convertCircuitJsonToAssemblySvg(
   let maxX = Number.NEGATIVE_INFINITY
   let maxY = Number.NEGATIVE_INFINITY
 
-  // Process all elements to determine bounds
+  const sourceById = new Map<string, SourceComponentElement>()
+  const firstPortByComponent = new Map<string | undefined, PcbPort>()
   for (const item of soup) {
+    if (
+      item.type === "source_component" &&
+      !sourceById.has(item.source_component_id)
+    ) {
+      sourceById.set(item.source_component_id, item)
+    }
+    if (
+      item.type === "pcb_port" &&
+      !firstPortByComponent.has(item.pcb_component_id)
+    ) {
+      firstPortByComponent.set(item.pcb_component_id, item)
+    }
     if (item.type === "pcb_board") {
       const center = item.center
       const width = item.width || 0
@@ -89,7 +106,9 @@ export function convertCircuitJsonToAssemblySvg(
         (OBJECT_ORDER.indexOf(b.type) ?? 9999) -
         (OBJECT_ORDER.indexOf(a.type) ?? 9999),
     )
-    .flatMap((item) => createSvgObjects(item, ctx, soup))
+    .flatMap((item) =>
+      createSvgObjects(item, ctx, sourceById, firstPortByComponent),
+    )
 
   const softwareUsedString = getSoftwareUsedString(soup)
   const version = CIRCUIT_TO_SVG_VERSION
@@ -180,22 +199,16 @@ export function convertCircuitJsonToAssemblySvg(
 function createSvgObjects(
   elm: AnyCircuitElement,
   ctx: AssemblySvgContext,
-  soup: AnyCircuitElement[],
+  sourceById: Map<string, SourceComponentElement>,
+  firstPortByComponent: Map<string | undefined, PcbPort>,
 ): SvgObject[] {
-  const sourceComponents = su(soup).source_component.list()
-
   switch (elm.type) {
     case "pcb_board":
       return createSvgObjectsFromAssemblyBoard(elm, ctx.transform)
 
     case "pcb_component": {
-      const sourceComponent = sourceComponents.find(
-        (item) => item.source_component_id === elm.source_component_id,
-      )
-      const ports = su(soup)
-        .pcb_port.list()
-        .filter((port) => port.pcb_component_id === elm.pcb_component_id)
-      const firstPort = ports[0]
+      const sourceComponent = sourceById.get(elm.source_component_id)
+      const firstPort = firstPortByComponent.get(elm.pcb_component_id)
 
       // Proceed only if both sourceComponent and firstPort are found
       if (sourceComponent && firstPort) {
