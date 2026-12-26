@@ -31,10 +31,20 @@ export function createSvgObjectsFromPcbTrace(
   trace: PcbTrace,
   ctx: PcbContext,
 ): SvgObject[] {
-  const { transform, layer: layerFilter, colorMap, showSolderMask } = ctx
-  if (!trace.route || !Array.isArray(trace.route) || trace.route.length === 0)
-    return []
+  if (!Array.isArray(trace.route) || !trace.route.length) return []
+  const objects = createPcbTraceWires(trace, ctx)
+  for (const via of getTraceRouteVias(trace, ctx)) {
+    objects.push(...createSvgObjectsFromPcbVia(via, ctx))
+  }
+  return objects
+}
 
+// X-Ray composites the copper and the drill span on different layers.
+export function createPcbTraceWires(
+  trace: PcbTrace,
+  ctx: PcbContext,
+): SvgObject[] {
+  const { transform, layer: layerFilter, colorMap, showSolderMask } = ctx
   const svgObjects: SvgObject[] = []
 
   // Share lookups across traces and the exposed-copper pass for this render.
@@ -186,19 +196,15 @@ export function createSvgObjectsFromPcbTrace(
     }
   }
 
+  return svgObjects
+}
+
+export function* getTraceRouteVias(trace: PcbTrace, ctx: PcbContext) {
   for (const [index, point] of trace.route.entries()) {
     if (!point || point.route_type !== "via") continue
     if (getStandaloneViaPositionKeys(ctx).has(getPositionKey(point))) continue
-
-    svgObjects.push(
-      ...createSvgObjectsFromPcbVia(
-        createSyntheticViaFromRoutePoint(trace, point, index, ctx),
-        ctx,
-      ),
-    )
+    yield createSyntheticViaFromRoutePoint(trace, point, index, ctx)
   }
-
-  return svgObjects
 }
 
 function getConnectedTraceSegmentGroups(

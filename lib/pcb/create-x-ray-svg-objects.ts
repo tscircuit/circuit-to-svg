@@ -1,13 +1,11 @@
-import {
-  type AnyCircuitElement,
-  type LayerRef,
-  type PCBVia,
-  type PcbTrace,
-  distance,
-} from "circuit-json"
+import type { AnyCircuitElement, LayerRef, PCBVia } from "circuit-json"
 import type { SvgObject } from "../svg-object"
 import type { PcbContext } from "./convert-circuit-json-to-pcb-svg"
 import { layerNameToColor } from "./layer-name-to-color"
+import {
+  createPcbTraceWires,
+  getTraceRouteVias,
+} from "./svg-object-fns/create-svg-objects-from-pcb-trace"
 
 const copperTypes = new Set([
   "pcb_trace",
@@ -19,44 +17,6 @@ const copperTypes = new Set([
 ])
 const isCopperLayer = (value: unknown): value is LayerRef =>
   typeof value === "string" && /^(top|bottom|inner\d+)$/.test(value)
-const suppressAllRouteVias = { has: () => true } as unknown as Set<string>
-const emptyRouteViaKeys = new Set<string>()
-const parseDistance = (value: string | number | null | undefined) => {
-  if (value === null || value === undefined) return undefined
-  const parsed = distance.safeParse(value)
-  return parsed.success ? parsed.data : undefined
-}
-const getPositionKey = (point: { x: string | number; y: string | number }) => {
-  const x = parseDistance(point.x)
-  const y = parseDistance(point.y)
-  return x !== undefined && y !== undefined
-    ? `${x}:${y}`
-    : `${String(point.x)}:${String(point.y)}`
-}
-const findAdjacentTraceWidth = (
-  route: PcbTrace["route"],
-  startIndex: number,
-  direction: -1 | 1,
-): number | undefined => {
-  for (
-    let i = startIndex + direction;
-    i >= 0 && i < route.length;
-    i += direction
-  ) {
-    const point = route[i]
-    if (!point) continue
-    if (
-      point.route_type === "wire" &&
-      "start_width" in point &&
-      "end_width" in point &&
-      typeof point.start_width === "number" &&
-      typeof point.end_width === "number"
-    )
-      return direction === -1 ? point.end_width : point.start_width
-    if ("width" in point && typeof point.width === "number") return point.width
-  }
-  return undefined
-}
 const group = (
   attributes: Record<string, string>,
   children: SvgObject[],
@@ -125,7 +85,6 @@ export function createXRaySvgObjects({
   const id = (element: AnyCircuitElement) =>
     (element as unknown as Record<string, string>)[`${element.type}_id`]!
   const layers = new Set<LayerRef>(["top", "bottom"])
-  const standaloneViaKeys = new Set<string>()
   for (const element of circuitJson) {
     if (element.type === "pcb_board")
       for (let i = 1; i <= (element.num_layers ?? 2) - 2; i++)
@@ -144,7 +103,6 @@ export function createXRaySvgObjects({
         if (isCopperLayer(name)) layers.add(name)
       }
     if (element.type === "pcb_via") {
-      standaloneViaKeys.add(getPositionKey(element))
       for (const bound of [
         element.topmost_drill_layer,
         element.bottommost_drill_layer,
@@ -216,6 +174,34 @@ export function createXRaySvgObjects({
     // X-Ray exposes trace geometry even where ordinary rendering merges it into a pour.
     circuitJson: circuitJson.filter((el) => el.type !== "pcb_copper_pour"),
   }
+  // Resolve vias from the original route once so board rules, tapered widths
+  // and standalone-via deduplication agree with the normal trace renderer.
+  const drawables: { element: AnyCircuitElement; isSelected: boolean }[] = []
+  for (const element of circuitJson) {
+    if (
+      !copperTypes.has(element.type) &&
+      element.type !== "pcb_hole" &&
+      element.type !== "pcb_cutout"
+    )
+      continue
+    const isSelected = selected.has(id(element))
+    if (element.type !== "pcb_trace") {
+      drawables.push({ element, isSelected })
+      continue
+    }
+    const route = element.route.map((point) => {
+      const { is_inside_copper_pour, copper_pour_id, ...geometry } =
+        point as typeof point & {
+          is_inside_copper_pour?: boolean
+          copper_pour_id?: string
+        }
+      return geometry
+    })
+    drawables.push({ element: { ...element, route }, isSelected })
+    for (const via of getTraceRouteVias(element, baseContext)) {
+      drawables.push({ element: via, isSelected })
+    }
+  }
   const background: SvgObject[] = []
   const foreground: SvgObject[] = []
   const selectedDrills: SvgObject[] = []
@@ -264,14 +250,12 @@ export function createXRaySvgObjects({
       if (targetLayer === frontMostLayer) selectedDrills.push(...drills)
       else subLayerDrills.push(...drills)
     }
-    for (const element of circuitJson) {
+    for (const { element, isSelected } of drawables) {
       if (element.type === "pcb_hole" || element.type === "pcb_cutout") {
         holes.push(...create(element, context).map(blacken))
         continue
       }
-      if (!copperTypes.has(element.type)) continue
       if ("layer" in element && element.layer !== layer) continue
-      const isSelected = selected.has(id(element))
       if (element.type === "pcb_via" || element.type === "pcb_plated_hole") {
         const drillLayers =
           element.type === "pcb_via"
@@ -290,70 +274,11 @@ export function createXRaySvgObjects({
         })
         continue
       }
-      if (element.type === "pcb_trace") {
-        const strippedRoute = element.route.map((point) => {
-          const { is_inside_copper_pour, copper_pour_id, ...geometry } =
-            point as typeof point & {
-              is_inside_copper_pour?: boolean
-              copper_pour_id?: string
-            }
-          return geometry
-        })
-        emitElement({
-          objects: create(
-            { ...element, route: strippedRoute },
-            { ...context, standaloneViaPositionKeys: suppressAllRouteVias },
-          ).map(opaque),
-          hasPad: true,
-          isSelected,
-        })
-        for (const [index, point] of strippedRoute.entries()) {
-          if (!point || point.route_type !== "via") continue
-          if (standaloneViaKeys.has(getPositionKey(point))) continue
-          const endpoints = [point.from_layer, point.to_layer].filter(
-            isCopperLayer,
-          )
-          const drillLayers = spanLayers(endpoints)
-          const hasPad = endpoints.includes(layer)
-          if (!hasPad && !drillLayers.has(layer)) continue
-          const adjWidth = Math.max(
-            findAdjacentTraceWidth(strippedRoute, index, -1) ?? 0,
-            findAdjacentTraceWidth(strippedRoute, index, 1) ?? 0,
-          )
-          const routeViaTrace: PcbTrace = {
-            ...element,
-            route: [
-              ...(adjWidth > 0
-                ? [
-                    {
-                      route_type: "wire" as const,
-                      x: point.x,
-                      y: point.y,
-                      width: adjWidth,
-                      layer: point.from_layer,
-                    },
-                  ]
-                : []),
-              point,
-            ],
-          }
-          emitElement({
-            objects: create(routeViaTrace, {
-              ...context,
-              standaloneViaPositionKeys: emptyRouteViaKeys,
-            }).map(opaque),
-            hasPad,
-            drillLayers,
-            isSelected,
-          })
-        }
-        continue
-      }
-      emitElement({
-        objects: create(element, context).map(opaque),
-        hasPad: true,
-        isSelected,
-      })
+      const objects =
+        element.type === "pcb_trace"
+          ? createPcbTraceWires(element, context)
+          : create(element, context)
+      emitElement({ objects: objects.map(opaque), hasPad: true, isSelected })
     }
     const maskId = `xray-holes-${layer}`
     defs.push({
