@@ -1,10 +1,37 @@
 import type {
   AnyCircuitElement,
+  NinePointAnchor,
   SchematicTable,
   SchematicTableCell,
 } from "circuit-json"
 import { getSchMmFontSize } from "lib/utils/get-sch-font-size"
 import { estimateTextWidth } from "./estimate-text-width"
+
+export const getTableTopLeft = (
+  anchorPosition: { x: number; y: number },
+  totalWidth: number,
+  totalHeight: number,
+  anchor: NinePointAnchor | string = "center",
+): { topLeftX: number; topLeftY: number } => {
+  let topLeftX = anchorPosition.x
+  let topLeftY = anchorPosition.y
+
+  // Horizontal alignment
+  if (anchor === "center" || anchor.endsWith("_center")) {
+    topLeftX -= totalWidth / 2
+  } else if (anchor.endsWith("_right")) {
+    topLeftX -= totalWidth
+  }
+
+  // Vertical alignment
+  if (anchor === "center" || anchor.startsWith("center_")) {
+    topLeftY += totalHeight / 2
+  } else if (anchor.startsWith("bottom_")) {
+    topLeftY += totalHeight
+  }
+
+  return { topLeftX, topLeftY }
+}
 
 export const getTableDimensions = (
   schematicTable: SchematicTable,
