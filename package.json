@@ -4,13 +4,14 @@
   "engines": {
     "node": "24.x"
   },
-  "version": "0.0.480",
+  "version": "0.0.481",
   "repository": {
     "type": "git",
     "url": "https://github.com/tscircuit/circuit-to-svg.git"
   },
   "description": "Convert Circuit JSON to SVG",
   "main": "dist/index.js",
+  "sideEffects": false,
   "files": [
     "dist"
   ],
@@ -38,7 +39,7 @@
     "@vitejs/plugin-react": "5.0.0",
     "biome": "^0.3.3",
     "bun-match-svg": "^0.0.12",
-    "circuit-json": "https://pkg.pr.new/circuit-json@bf21ff6",
+    "circuit-json": "^0.0.571",
     "circuit-json-to-connectivity-map": "^0.0.23",
     "esbuild": "^0.20.2",
     "format-si-unit": "^0.0.12",
@@ -66,6 +67,7 @@
     "calculate-elbow": "0.0.12",
     "color": "^5.0.3",
     "debug": "^4.4.3",
+    "mathjax-full": "^3.2.2",
     "svg-path-commander": "^2.1.11",
     "svgson": "^5.3.1",
     "transformation-matrix": "^2.16.1"
