@@ -214,7 +214,10 @@ export function createSvgObjectsFromPcbPlatedHole(
       ? `translate(${x} ${y}) rotate(${-rotation})`
       : `translate(${x} ${y})`
 
-    const children: SvgObject[] = [
+    const outerRx = scaledOuterWidth / 2
+    const outerRy = scaledOuterHeight / 2
+
+    let children: SvgObject[] = [
       // Outer oval shape
       {
         name: "ellipse",
@@ -224,8 +227,8 @@ export function createSvgObjectsFromPcbPlatedHole(
           fill: colorMap.copper.top,
           cx: "0",
           cy: "0",
-          rx: (scaledOuterWidth / 2).toString(),
-          ry: (scaledOuterHeight / 2).toString(),
+          rx: outerRx.toString(),
+          ry: outerRy.toString(),
           transform: transformStr,
           "data-type": "pcb_plated_hole",
           "data-pcb-layer": layer,
@@ -252,6 +255,76 @@ export function createSvgObjectsFromPcbPlatedHole(
         children: [],
       },
     ]
+
+    // Add soldermask if needed
+    if (shouldShowSolderMask) {
+      const maskRx = Math.max(0, outerRx + soldermaskMargin)
+      const maskRy = Math.max(0, outerRy + soldermaskMargin)
+
+      // For negative margins, create a ring effect
+      if (soldermaskMargin < 0) {
+        // Replace children array to show soldermask ring
+        children = [
+          // 1. Draw the outer oval in soldermask color (covered)
+          {
+            name: "ellipse",
+            type: "element",
+            attributes: {
+              class: "pcb-hole-outer-covered",
+              fill: solderMaskColor,
+              cx: "0",
+              cy: "0",
+              rx: outerRx.toString(),
+              ry: outerRy.toString(),
+              transform: transformStr,
+              "data-type": "pcb_plated_hole",
+              "data-pcb-layer": layer,
+            },
+            value: "",
+            children: [],
+          },
+          // 2. Draw the exposed opening in copper color
+          {
+            name: "ellipse",
+            type: "element",
+            attributes: {
+              class: "pcb-hole-outer-exposed",
+              fill: colorMap.copper.top,
+              cx: "0",
+              cy: "0",
+              rx: maskRx.toString(),
+              ry: maskRy.toString(),
+              transform: transformStr,
+              "data-type": "pcb_soldermask",
+              "data-pcb-layer": maskLayer,
+            },
+            value: "",
+            children: [],
+          },
+          // 3. Draw the drill hole on top
+          children[1] as SvgObject, // Original inner hole
+        ]
+      } else {
+        // For positive margins, draw substrate cutout
+        children.unshift({
+          name: "ellipse",
+          type: "element",
+          attributes: {
+            class: "pcb-soldermask-cutout",
+            fill: colorMap.substrate,
+            cx: "0",
+            cy: "0",
+            rx: maskRx.toString(),
+            ry: maskRy.toString(),
+            transform: transformStr,
+            "data-type": "pcb_soldermask_opening",
+            "data-pcb-layer": maskLayer,
+          },
+          value: "",
+          children: [],
+        })
+      }
+    }
 
     return [
       {
