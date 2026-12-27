@@ -893,12 +893,13 @@ export function createSvgObjectsFromPcbPlatedHole(
           children[1] as SvgObject, // Original hole
         ]
       } else {
-        children.push({
+        // For positive margins, draw substrate cutout
+        children.unshift({
           name: "rect",
           type: "element",
           attributes: {
-            class: "pcb-solder-mask",
-            fill: solderMaskColor,
+            class: "pcb-soldermask-cutout",
+            fill: colorMap.substrate,
             x: (-maskWidth / 2).toString(),
             y: (-maskHeight / 2).toString(),
             width: maskWidth.toString(),
@@ -910,7 +911,7 @@ export function createSvgObjectsFromPcbPlatedHole(
                   ry: maskBorderRadius.toString(),
                 }
               : {}),
-            "data-type": "pcb_soldermask",
+            "data-type": "pcb_soldermask_opening",
             "data-pcb-layer": maskLayer,
           },
           value: "",
