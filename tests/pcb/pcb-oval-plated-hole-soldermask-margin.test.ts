@@ -157,3 +157,41 @@ test("oval pcb_plated_hole renders positive and negative soldermask margins", ()
 
   expect(svg).toMatchSvgSnapshot(import.meta.path)
 })
+
+test("oval pcb_plated_hole skips zero-radius exposed ellipse when negative soldermask margin covers pad", () => {
+  const fullyCoveredCircuit: AnyCircuitElement[] = [
+    {
+      type: "pcb_board",
+      pcb_board_id: "board_oval_fully_covered",
+      center: { x: 0, y: 0 },
+      width: 10,
+      height: 10,
+      thickness: 1.6,
+      num_layers: 2,
+      material: "fr4",
+    },
+    {
+      type: "pcb_plated_hole",
+      pcb_plated_hole_id: "oval_fully_covered",
+      shape: "oval",
+      x: 0,
+      y: 0,
+      outer_width: 4,
+      outer_height: 2,
+      hole_width: 2,
+      hole_height: 1,
+      ccw_rotation: 0,
+      is_covered_with_solder_mask: true,
+      soldermask_margin: -1.5,
+      layers: ["top", "bottom"],
+    },
+  ]
+
+  const svg = convertCircuitJsonToPcbSvg(fullyCoveredCircuit, {
+    showSolderMask: true,
+  })
+
+  expect(svg).toContain('class="pcb-hole-outer-covered"')
+  expect(svg).toContain('class="pcb-hole-inner"')
+  expect(svg).not.toContain('class="pcb-hole-outer-exposed"')
+})

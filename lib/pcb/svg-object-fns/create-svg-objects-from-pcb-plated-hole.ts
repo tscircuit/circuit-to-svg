@@ -263,6 +263,7 @@ export function createSvgObjectsFromPcbPlatedHole(
 
       // For negative margins, create a ring effect
       if (soldermaskMargin < 0) {
+        const innerHole = children[1] as SvgObject
         // Replace children array to show soldermask ring
         children = [
           // 1. Draw the outer oval in soldermask color (covered)
@@ -283,26 +284,30 @@ export function createSvgObjectsFromPcbPlatedHole(
             value: "",
             children: [],
           },
-          // 2. Draw the exposed opening in copper color
-          {
-            name: "ellipse",
-            type: "element",
-            attributes: {
-              class: "pcb-hole-outer-exposed",
-              fill: colorMap.copper.top,
-              cx: "0",
-              cy: "0",
-              rx: maskRx.toString(),
-              ry: maskRy.toString(),
-              transform: transformStr,
-              "data-type": "pcb_soldermask",
-              "data-pcb-layer": maskLayer,
-            },
-            value: "",
-            children: [],
-          },
+          // 2. Draw the exposed opening in copper color only when it has positive area
+          ...(maskRx > 0 && maskRy > 0
+            ? [
+                {
+                  name: "ellipse",
+                  type: "element",
+                  attributes: {
+                    class: "pcb-hole-outer-exposed",
+                    fill: colorMap.copper.top,
+                    cx: "0",
+                    cy: "0",
+                    rx: maskRx.toString(),
+                    ry: maskRy.toString(),
+                    transform: transformStr,
+                    "data-type": "pcb_soldermask",
+                    "data-pcb-layer": maskLayer,
+                  },
+                  value: "",
+                  children: [],
+                },
+              ]
+            : []),
           // 3. Draw the drill hole on top
-          children[1] as SvgObject, // Original inner hole
+          innerHole, // Original inner hole
         ]
       } else {
         // For positive margins, draw substrate cutout
