@@ -18,10 +18,45 @@ export function createSvgObjectsFromPinoutPlatedHole(
     const scaledOuterHeight = hole.outer_height * Math.abs(transform.a)
     const scaledHoleWidth = hole.hole_width * Math.abs(transform.a)
     const scaledHoleHeight = hole.hole_height * Math.abs(transform.a)
+    const rotation = hole.ccw_rotation || 0
 
-    const outerRadiusX = scaledOuterWidth / 2
-    const straightLength = scaledOuterHeight - scaledOuterWidth
-    const innerRadiusX = scaledHoleWidth / 2
+    const transformStr = rotation
+      ? `translate(${x} ${y}) rotate(${-rotation})`
+      : `translate(${x} ${y})`
+
+    const createPillPath = (width: number, height: number) => {
+      if (width > height) {
+        const radius = height / 2
+        const straightLength = width - 2 * radius
+        return (
+          `M${-width / 2 + radius},${-radius} ` +
+          `h${straightLength} ` +
+          `a${radius},${radius} 0 0 1 0,${height} ` +
+          `h${-straightLength} ` +
+          `a${radius},${radius} 0 0 1 0,${-height} ` +
+          `z`
+        )
+      }
+      if (height > width) {
+        const radius = width / 2
+        const straightLength = height - 2 * radius
+        return (
+          `M${radius},${-height / 2 + radius} ` +
+          `v${straightLength} ` +
+          `a${radius},${radius} 0 0 1 ${-width},0 ` +
+          `v${-straightLength} ` +
+          `a${radius},${radius} 0 0 1 ${width},0 ` +
+          `z`
+        )
+      }
+      const radius = width / 2
+      return (
+        `M${-radius},0 ` +
+        `a${radius},${radius} 0 0 1 ${width},0 ` +
+        `a${radius},${radius} 0 0 1 ${-width},0 ` +
+        `z`
+      )
+    }
 
     return [
       {
@@ -35,12 +70,8 @@ export function createSvgObjectsFromPinoutPlatedHole(
             attributes: {
               class: "pinout-hole-outer",
               fill: PAD_COLOR,
-              d:
-                `M${x - outerRadiusX},${y - straightLength / 2} ` +
-                `v${straightLength} ` +
-                `a${outerRadiusX},${outerRadiusX} 0 0 0 ${scaledOuterWidth},0 ` +
-                `v-${straightLength} ` +
-                `a${outerRadiusX},${outerRadiusX} 0 0 0 -${scaledOuterWidth},0 z`,
+              d: createPillPath(scaledOuterWidth, scaledOuterHeight),
+              transform: transformStr,
             },
             value: "",
             children: [],
@@ -52,14 +83,8 @@ export function createSvgObjectsFromPinoutPlatedHole(
             attributes: {
               class: "pinout-hole-inner",
               fill: HOLE_COLOR,
-              d:
-                `M${x - innerRadiusX},${
-                  y - (scaledHoleHeight - scaledHoleWidth) / 2
-                } ` +
-                `v${scaledHoleHeight - scaledHoleWidth} ` +
-                `a${innerRadiusX},${innerRadiusX} 0 0 0 ${scaledHoleWidth},0 ` +
-                `v-${scaledHoleHeight - scaledHoleWidth} ` +
-                `a${innerRadiusX},${innerRadiusX} 0 0 0 -${scaledHoleWidth},0 z`,
+              d: createPillPath(scaledHoleWidth, scaledHoleHeight),
+              transform: transformStr,
             },
             value: "",
             children: [],

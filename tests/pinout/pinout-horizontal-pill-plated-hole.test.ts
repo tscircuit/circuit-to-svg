@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import type { AnyCircuitElement } from "circuit-json"
 import { convertCircuitJsonToPinoutSvg } from "lib"
 
-test("repro: horizontal and rotated pill plated holes produce invalid SVG paths in pinout view", () => {
+test("pinout renders vertical, horizontal, and rotated pill plated holes accurately", () => {
   const soup: AnyCircuitElement[] = [
     {
       type: "pcb_board",
@@ -100,9 +100,9 @@ test("repro: horizontal and rotated pill plated holes produce invalid SVG paths 
 
   const svg = convertCircuitJsonToPinoutSvg(soup)
 
-  // Current bug: horizontal/rotated pills subtract width from height, producing
-  // negative straightLength and invalid `v--...` SVG path commands, and drop ccw_rotation.
-  expect(svg).toContain("v--")
-  expect(svg).not.toContain("rotate(-45)")
+  // Fixed: horizontal pills use horizontal capsule paths (no negative `v--` commands)
+  // and rotated pills apply `rotate(-ccw_rotation)` around the hole center.
+  expect(svg).not.toContain("v--")
+  expect(svg).toContain("rotate(-45)")
   expect(svg).toMatchSvgSnapshot(import.meta.path)
 })
