@@ -1,6 +1,6 @@
 import {
-  type PCBVia,
   type LayerRef,
+  type PCBVia,
   type PcbBoard,
   type PcbCopperPour,
   type PcbTrace,
@@ -11,15 +11,15 @@ import type { INode as SvgObject } from "svgson"
 import { applyToPoint } from "transformation-matrix"
 import { clipPcbTraceSegmentAtCopperPourBoundary } from "../clip-pcb-trace-segment-at-copper-pour-boundary"
 import type { PcbContext } from "../convert-circuit-json-to-pcb-svg"
-import {
-  getPcbTraceSegments,
-  type PcbTraceSegment,
-} from "../get-pcb-trace-segments"
-import { getInterpolatedTracePolygon } from "../get-interpolated-trace-polygon"
-import { layerNameToColor } from "../layer-name-to-color"
-import { createSvgObjectsFromPcbVia } from "./create-svg-objects-from-pcb-via"
-import { createPcbTraceStroke } from "./create-pcb-trace-stroke"
 import { getCopperPourTraceMaskIdForLayer } from "../copper-pour-trace-mask"
+import { getInterpolatedTracePolygon } from "../get-interpolated-trace-polygon"
+import {
+  type PcbTraceSegment,
+  getPcbTraceSegments,
+} from "../get-pcb-trace-segments"
+import { layerNameToColor } from "../layer-name-to-color"
+import { createPcbTraceStroke } from "./create-pcb-trace-stroke"
+import { createSvgObjectsFromPcbVia } from "./create-svg-objects-from-pcb-via"
 
 import {
   getWireTaperPolygon,
@@ -31,10 +31,20 @@ export function createSvgObjectsFromPcbTrace(
   trace: PcbTrace,
   ctx: PcbContext,
 ): SvgObject[] {
-  const { transform, layer: layerFilter, colorMap, showSolderMask } = ctx
-  if (!trace.route || !Array.isArray(trace.route) || trace.route.length === 0)
-    return []
+  if (!Array.isArray(trace.route) || !trace.route.length) return []
+  const objects = createPcbTraceWires(trace, ctx)
+  for (const via of getTraceRouteVias(trace, ctx)) {
+    objects.push(...createSvgObjectsFromPcbVia(via, ctx))
+  }
+  return objects
+}
 
+// X-Ray composites the copper and the drill span on different layers.
+export function createPcbTraceWires(
+  trace: PcbTrace,
+  ctx: PcbContext,
+): SvgObject[] {
+  const { transform, layer: layerFilter, colorMap, showSolderMask } = ctx
   const svgObjects: SvgObject[] = []
 
   // Share lookups across traces and the exposed-copper pass for this render.
@@ -186,19 +196,15 @@ export function createSvgObjectsFromPcbTrace(
     }
   }
 
+  return svgObjects
+}
+
+export function* getTraceRouteVias(trace: PcbTrace, ctx: PcbContext) {
   for (const [index, point] of trace.route.entries()) {
     if (!point || point.route_type !== "via") continue
     if (getStandaloneViaPositionKeys(ctx).has(getPositionKey(point))) continue
-
-    svgObjects.push(
-      ...createSvgObjectsFromPcbVia(
-        createSyntheticViaFromRoutePoint(trace, point, index, ctx),
-        ctx,
-      ),
-    )
+    yield createSyntheticViaFromRoutePoint(trace, point, index, ctx)
   }
-
-  return svgObjects
 }
 
 function getConnectedTraceSegmentGroups(
